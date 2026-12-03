@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>attest — sign a declaration, prove it forever</title>
+  <meta name="description" content="EIP-712 attestations on gnosis, base and ethereum. Signed by your wallet, pinned to IPFS, anchored on-chain." />
+  <script type="module" crossorigin src="./assets/index-D_Z8j17X.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BltA54Pg.css">
+</head>
+<body>
+  <main id="app">
+    <header class="no-print">
+      <div>
+        <h1>attest</h1>
+        <p class="tag">sign a declaration. prove it forever.</p>
+      </div>
+      <button id="connect" class="btn ghost">connect</button>
+    </header>
+
+    <section id="view-compose" class="no-print">
+      <div class="card">
+        <div class="chips" id="kind-chips">
+          <button data-kind="statement" class="chip active">statement</button>
+          <button data-kind="file-attestation" class="chip">file-attestation</button>
+          <button data-kind="template" class="chip" id="chip-template">templates…</button>
+        </div>
+        <div id="tpl-bar" class="hidden">
+          <select id="f-template"><option value="">loading templates…</option></select>
+        </div>
+        <div id="fields-template" class="hidden"></div>
+        <div class="chips" id="chain-chips">
+          <button data-chain="100" class="chip active">gnosis</button>
+          <button data-chain="8453" class="chip">base</button>
+          <button data-chain="1" class="chip">ethereum</button>
+        </div>
+
+        <div id="fields-statement">
+          <label>subject<input id="f-subject" placeholder="agent, name, nft or cid this attests about" /></label>
+          <label>ref (optional)<input id="f-ref" class="mono" placeholder="ipfs://… or https://…" /></label>
+          <label>content — text or JSON<textarea id="f-content" rows="5" class="mono" placeholder='{"claim": "…"}'></textarea></label>
+        </div>
+
+        <div id="fields-file" class="hidden">
+          <label>file — hashed in-browser, never uploaded<input id="f-file" type="file" /></label>
+          <div id="file-info" class="mono note hidden"></div>
+          <label>subject (optional)<input id="f-file-subject" placeholder="defaults to file:name" /></label>
+          <label>ref (optional)<input id="f-file-ref" class="mono" placeholder="ipfs://… where the file lives" /></label>
+        </div>
+
+        <div id="review" class="review hidden"></div>
+        <div id="err" class="err hidden"></div>
+
+        <div class="row end">
+          <button id="btn-build" class="btn">prepare signature</button>
+          <button id="btn-sign" class="btn primary hidden">sign with wallet</button>
+        </div>
+      </div>
+
+      <div class="verify-short">
+        <input id="v-hash" class="mono" placeholder="verify: paste contentHash 0x…" />
+        <button id="v-go" class="btn ghost">verify →</button>
+      </div>
+    </section>
+
+    <section id="view-receipt" class="no-print hidden">
+      <div class="card success">
+        <h2>attestation signed</h2>
+        <ul id="receipt-list" class="checks"></ul>
+        <div id="receipt-hash" class="mono small"></div>
+        <img id="receipt-qr" class="qr hidden" alt="verify QR" />
+        <div class="row">
+          <button id="btn-anchor" class="btn">anchor on-chain with my wallet</button>
+          <button id="btn-publish" class="btn primary">publish (pin + record)</button>
+        </div>
+        <div class="row">
+          <a id="receipt-verify" class="btn ghost" target="_blank" rel="noreferrer">open verify page →</a>
+          <button id="btn-new" class="btn ghost">new attestation</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-verify">
+      <div id="verify-body"></div>
+      <div id="cert" class="print-cert hidden"></div>
+    </section>
+
+    <footer class="no-print">
+      eip-712 · eoa + safe (erc-1271) · gnosis / base / ethereum ·
+      api: <span class="mono">POST /api/attest</span>
+    </footer>
+  </main>
+</body>
+</html>
