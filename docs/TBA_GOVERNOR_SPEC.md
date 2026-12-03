@@ -1,7 +1,159 @@
 # Agent Safe Governance: Canonical ERC-6551 + Beacon Governor Spec
 
-Status: v0.2 — provisioning pipeline shipped and proven on production (2026-11-17)
-Scope: 14 agent identities, 11 existing Safes + 2 pending (chonk676, super.normie)
+Status: v0.3 — governance model reset: beacon = identity/tier, authority = control, Safe = treasury (2026-11-30)
+Scope: 23 registered agents (live audit 2026-11-30, `scripts/governance-audit.mjs`)
+
+## 0. Governance model reset — authoritative, supersedes §3b where they conflict
+
+Three roles that were previously conflated under the word "key" are now separated.
+Every governance claim must name which role it is about.
+
+| Role | What it is | What it is NOT |
+|---|---|---|
+| **Beacon** | `.gno` / `.nftmail.gno` identity + service-tier NFT. Stable across sales; token-ID parity can set lite/premium tier | A key. Holding it inside the Safe it would otherwise control is fine **only because it has no signing authority** |
+| **Authority** | Whatever can authorize `Safe.execTransaction`: a canonical V3 TBA bound to a transferable NFT, or an explicitly permissioned executor | The beacon, unless it is *also* the authority NFT — which it must not be while held inside the Safe |
+| **Safe** | The treasury address. Stable across ownership transfers | The identity; an agent keeps its name, Safe address and reputation when the authority NFT changes hands |
+
+### 0.1 Live audit — full registry, 2026-11-30
+
+`node scripts/governance-audit.mjs` (read-only, output:
+`/tmp/ghostagent-governance-audit-2026-11-30-v2.json`) over all 23 agents:
+
+- **No circular Safe owner found.** No active foreign-mirror TBA as Safe owner.
+- **1 `shared-recovery`:** hopr1 — the only canonical-TBA-governed agent (key NFT's TBA +
+  `0xf251…` recovery signer, threshold 1).
+- **13 `not-tba-governed`:** every other existing Safe is plain EOA-governed. The recorded
+  TBA/tying is not a Safe owner. "Your NFT governs your agent" is false for all but hopr1.
+- **9 `no-safe`.**
+- **14 BYO candidates missing a source-pairing record** (`paired-source-record-missing`) —
+  the pairing was verified at molt time but not persisted in a form the audit can re-verify.
+  These are audit gaps to close, not safe-by-default states.
+
+### 0.2 Quarantined paths (2026-11-30) — do not resurrect
+
+- `app/api/molt/collection/route.ts` + `app/molt/collection/page.tsx` — paid 2 xDAI then
+  claimed a foreign (Base/Ethereum) NFT's **Gnosis mirror TBA** would govern the Safe.
+  A Gnosis contract cannot read `ownerOf` on Base/Ethereum; the mirror TBA's `owner()`
+  resolves to whatever the Gnosis-bound copy says — unverifiable, possibly the deployer.
+  Stubbed; takes no payment.
+- `app/api/admin/retrofit-tba/route.ts`, `app/api/admin/migrate-safe/route.ts` — admin
+  paths deriving the same unusable cross-chain mirror accounts. Stubbed.
+- `app/services/collection-molt.ts` — still carries the wrong claims in comments; treat as
+  historical only. Any future same-chain variant must go through §0.3 gates.
+- `src/GhostRegistry.sol` `molt()` — creates a TBA, installs it as Safe owner, then
+  **transfers the TBA's own NFT into that Safe**: `Safe → owns NFT → TBA.owner() = Safe →
+  owns Safe`. Circular, unrecoverable without a second owner/module. Do not call it for
+  Safe governance. `registerByoGovernor()` only records a mapping — it neither installs
+  nor enforces Safe governance.
+
+### 0.3 Target models
+
+**A — home-chain authority + treasury (preferred, default).**
+`NFT @ chain X → canonical V3 TBA @ chain X → Safe @ chain X`. `owner()` is read
+atomically on the same chain; an NFT transfer moves Safe control with zero watchers,
+bridges or rebinding. Chonks → Base Safe, POW → Ethereum Safe, `.gno` → Gnosis Safe.
+The Gnosis beacon remains identity/tier metadata and does not control the foreign
+treasury. ENS names need a namehash-based authority resolver (wrapping/ENSv2 mutable
+token IDs make plain ERC-6551 binding unstable — §3b).
+
+**B — cross-chain governor (only if the treasury must stay on Gnosis).**
+`source NFT @ Base/Ethereum → fresh ownership proof → Governor Module @ Gnosis → Safe`.
+The beacon stays metadata; no mirror TBA. **Every asset-moving execution must verify
+current source-chain authority** — a stale `controller` mapping + watcher lets a seller
+drain between sale and freeze. Two honest levels: (1) operator-attested fresh proof
+(explicit runtime trust), (2) Hashi/storage-proof verification. A withdrawal timelock is
+defence-in-depth, not a substitute.
+
+**Forbidden in both:** mirror TBA of a foreign NFT as Safe owner; authority NFT held
+inside its own Safe while that TBA is a Safe owner (circular); removing the last proven
+owner before the replacement executes a real tx.
+
+### 0.4 Migration gates — per Safe, in order, all on-chain-verified
+
+1. Enumerate: beacon owner, authority NFT owner, `TBA.token()`/`owner()`, Safe
+   owners/threshold, source-chain BYO owner (`governance-audit.mjs` output per agent).
+2. Classify with the conformance taxonomy (`governance-audit.test.mjs`): `healthy` /
+   `shared-recovery` / `not-tba-governed` / `circular` / `unsupported-foreign-tba` /
+   `noncanonical-tba` / `no-safe`.
+3. Install authority per model A, B or C (canonical proxy + `initialize(V3_IMPL)`, slot
+   verified — §1 rules still apply; model C additionally requires module caps wired
+   before first spend).
+4. Prove transfer-follows: simulate seller transfer → seller `TBA.execute` fails, buyer
+   succeeds. For model B: prove execution without a fresh proof is rejected.
+5. Only then remove `0xf251…` / recovery signer **through the TBA**, and flip the public
+   copy to "transfer-follows-NFT governance". Until step 5 lands, status stays
+   `shared-recovery` and copy stays "your NFT is your login".
+
+### 0.5 The A/B choice is per-treasury and lazy — model C for spend wallets
+
+The governance model is chosen **per treasury at provisioning time, not at agent
+creation**. Agent creation fixes only the identity (beacon + ERC-8004 record);
+treasuries are additive and revocable. An agent created on Gnosis with an xDAI
+treasury is not locked in — when the first x402 quote demands USDC on Base, the
+orchestrator provisions a Base treasury **then**.
+
+This matters for ENS names and POW NFTs on Ethereum whose owners cannot know future
+spend chains at creation time. Three models, chosen by risk:
+
+| Model | Authority | When |
+|---|---|---|
+| **A — same-chain** | `NFT → TBA → Safe`, atomic `owner()` | Always when NFT and treasury share a chain. Default. |
+| **C — bounded delegated spend** | Verified current controller (or delegated key) owns the Safe; DailyBudget/HITL modules cap it; watcher rebinds/freezes on source-owner divergence | Late-discovered spend chains (e.g. USDC on Base for x402). Small balances only. Honest copy: "the verified owner delegated a capped spend wallet" — NOT transfer-follows-NFT. |
+| **B — cross-chain governor** | Foreign NFT + governor module verifying fresh source-chain proof per execution | Only when a foreign NFT must govern a **large** treasury on another chain — when C's risk bound is insufficient. |
+
+Model B is impossible to shortcut: a TBA bound to a foreign-chain NFT is a zombie
+(`owner()` → `address(0)`, the exact failure the mirror-TBA path shipped). If the
+NFT can't reach the chain trustlessly, either bound the risk (C) or pay for proofs (B).
+
+Spend-wallet (C) invariants: balance ceiling enforced by modules; controller derived
+from a fresh source-chain verification at provisioning, not from a stale record;
+rebindable on sale; freeze on divergence; never holds the agent's treasury or beacon.
+
+### 0.6 Shipped tools (2026-11-30)
+
+**`POST /api/treasury/provision`** (`app/services/provision-treasury.ts`) —
+chain-parameterized Safe provisioning for models A and C on Gnosis (100),
+Base (8453) and Ethereum (1). Webhook-secret gated; treasury relayer pays gas.
+Model B is rejected with an explicit error until a governor module exists.
+Model A deploys the canonical V3 TBA on the treasury chain (fails loudly if
+Tokenbound contracts have no code there — never assumes). Model C verifies the
+controller against a fresh source-chain `ownerOf` when `authority` is supplied,
+wires Safe modules, then the provisioner removes itself — retry-safe.
+Records land in worker KV (`treasury:{agent}:{chainId}` + `treasuries:{agent}`
+index); `GET /api/treasury?agent=` lists them.
+
+**`POST|GET /api/attest`** (`app/services/attestation.ts`) — standalone
+single-function multi-chain attestation tool, generalizing the authorship
+declaration stack (Story IPA linkage deprecated — the attestation record is
+the canonical artifact, not a `socialLegal` field). An attester EIP-712-signs
+`Attestation{attester,subject,kind,contentHash,ref,timestamp}` under domain
+`GhostAgent Attestations` on any supported chain; the server verifies the
+signature (EOA + ERC-1271/6492 — the old declare route never verified), pins a
+self-contained record to IPFS, stores it in worker KV
+(`attestation:{contentHash}` + `attestations:{subject}` index), and can anchor
+contentHash on-chain via a calldata self-send (no contract needed;
+webhook-gated since it spends gas). `kind: 'authorship-declaration'` builds
+the existing Victorian-law declaration text via `build-authorship`.
+**UI (in-app):** `/attest` + `/attest/verify` — Privy sign-in incl. email/social
+embedded wallets, QR verification links, printable certificate,
+`file-attestation` kind (client-side keccak, file never uploaded) + verify-page
+file re-check.
+**UI (IPFS-native):** `apps/attest/` — zero-dependency static site (vite +
+viem + qrcode, ~356 KB dist, `base: './'` so any gateway serves it). Injected
+wallet only — no Privy, no third-party runtime deps; sign, verify and
+**anchor from the user's own wallet** entirely client-side. Calls the CORS-open
+`POST /api/attest` only for pinning + KV index (`?api=` override supported).
+Pin `dist/` → `attest.ghostagent.xyz` can resolve the CID.
+
+### 0.7 Where nftbackpack.ninja fits
+
+The governance/action **interface**, never an extra owner in the chain: display
+beacon vs authority vs treasury distinctly; detect circularity and source-owner
+divergence; manage same-chain TBA→Safe relationships; produce/relay cross-chain
+ownership proofs; rebind controllers after a sale; batch actions
+(`approve + swap + stake`) through the correct account. It must not become a globally
+permissioned hot wallet, and Delegate.xyz-style access delegation must never be
+presented as asset authority.
 
 ## 1. Canonical Tokenbound V3 on Gnosis — DEPLOYED 2026-11-17
 
@@ -59,12 +211,17 @@ reads `owner()` on-chain — transfer the NFT, control moves with it. Flow:
    validates an EIP-1271 sig from the TBA signed by the NFT owner
 5. Only after (4) succeeds: remove `0xf251…` / ghostagent.eth signer
 
-### 3b. Cross-chain BYO NFTs (Chonk@Base, POW/ENS@Ethereum) — beacon governor
+### 3b. Cross-chain BYO NFTs (Chonk@Base, POW/ENS@Ethereum) — SUPERSEDED by §0.3
+
+**SUPERSEDED.** The "beacon's TBA governs the Safe" model below conflated identity and
+authority; §0.3 separates them (beacon = metadata only; authority = same-chain TBA or a
+real cross-chain governor module). Kept for the still-valid design notes on rebind
+proofs, freeze-on-divergence, and ENS/ENSv2 namehash resolution.
 
 A Gnosis contract can never read an Ethereum/Base NFT owner. So "pair your NFT" means:
 the source NFT is verified once, then a **Gnosis-side beacon NFT** represents it. The
-beacon's TBA governs the Safe. The open problem the beacon governor module solves is
-keeping beacon control in sync when the source NFT moves.
+open problem the governor module solves is keeping Safe control in sync when the source
+NFT moves.
 
 Design (proposed — needs review before Solidity):
 
@@ -124,6 +281,8 @@ production (hopr1 recovery below):
 Population: 14 agents from `/api/agents` panel minus 4 picoclaw.gno + 4 fakenormie = the
 14 listed in the audit. 11 distinct existing Safes (eyemine+ghostagent share `0xb7e4…`),
 2 agents have no Safe (chonk676, super.normie → pair-your-NFT flow, no retrofit).
+Note: the legacy collection/pair-your-NFT flow is quarantined (§0.2); any replacement
+must satisfy the §0.4 gates.
 
 Order:
 1. `chonk.588`-class single-agent Safes first (1-of-1, ghostagent.eth only)

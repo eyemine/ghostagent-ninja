@@ -6,7 +6,7 @@ for(const f of ['.env','.env.local']) { const p=path.join(root,f);
 const {createWalletClient,createPublicClient,http,keccak256,encodePacked,parseAbi}=require('viem');
 const {privateKeyToAccount}=require('viem/accounts');
 const {gnosis}=require('viem/chains');
-const W='https://nftmail-email-worker.richard-159.workers.dev';
+const W=process.env.TARGET_WORKER||'https://worker.nftmail.box';
 const WS=process.env.WORKER_SECRET, WH=process.env.WEBHOOK_SECRET;
 const OWNER='0xf251ca37a80200f7afeff398da0338f4c1f01249';
 const TBA='0x1D3a56EC96Ccc6CE6bbF59a6BBdEc2e6b6Bb7D64', SAFE='0x4ba1Dc282fbc1bea6Ee79fE485B01521BC23Da9C';
@@ -21,9 +21,10 @@ async function call(body){const r=await fetch(W,{method:'POST',headers:{'Content
     supersedes:{...OLD,reason:'359-byte stub TBA could not sign; Safe had no usable owner'},
     storedAt:Date.now()}),ownerAddress:OWNER,webhookSecret:WH});
   for(const name of ['hopr1','hopr1_']) {
-    await call({action:'setAgentRecord',secret:WH,agentName:name,tba:TBA,safe:SAFE});
     await call({action:'registerSovereign',secret:WH,label:name,controller:OWNER,originNft:KEY.name,accountTier:'lite',safe:SAFE});
+    await call({action:'setAgentRecord',secret:WH,agentName:name,tba:TBA,safe:SAFE});
   }
+  await call({action:'setTld',agentName:'hopr1',tld:'vault.gno',secret:WH});
   await call({action:'setErc8004AgentId',agentName:'hopr1',erc8004AgentId:4187,agentURI:'https://ghostagent.ninja/api/agent-card?agent=hopr1',chainId:100,safeOwner:SAFE});
   // On-chain: resolver setSafe for hopr1.vault.gno subnode
   const key=process.env.TREASURY_PRIVATE_KEY;
