@@ -44,13 +44,25 @@ const nextConfig = {
       { protocol: 'https', hostname: 'storage.googleapis.com' },
     ],
   },
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
     config.resolve.fallback = {
       ...config.resolve.fallback,
       fs: false,
       net: false,
       tls: false,
     };
+    // transformers.js: client bundles must use the browser (WASM) build, not the
+    // node build — otherwise webpack tries to bundle onnxruntime-node native bits.
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'sharp$': false,
+      'onnxruntime-node$': false,
+    };
+    const path = require('path');
+    config.resolve.alias['@huggingface/transformers$'] = path.join(
+      __dirname,
+      'node_modules/@huggingface/transformers/dist/transformers.web.js',
+    );
     return config;
   },
 };

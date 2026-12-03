@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { decryptMail } from '../services/mail-ingest-crypto';
 import type { EncryptedMail } from '../services/mail-ingest-crypto';
+import { screenText, type ScreenResult } from '../services/injection-screen';
 
 interface StoredMail {
   id: string; from: string; subject: string; receivedAt: number;
@@ -10,6 +11,7 @@ interface StoredMail {
 interface DisplayMail {
   id: string; from: string; subject: string; receivedAt: number;
   body: string; glassbox: boolean; contentHash: string; decrypted: boolean;
+  screen?: ScreenResult; screening?: boolean;
 }
 interface Props { agentName: string; privateKey: CryptoKey | null; isGlassBox?: boolean; }
 const fmt = (ts: number) => new Date(ts).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
@@ -37,6 +39,17 @@ export function AgentInbox({ agentName, privateKey, isGlassBox = false }: Props)
   }, [agentName]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Screen any decrypted/plaintext mail for prompt injection, on-device.
+  // Plaintext never leaves the browser — model runs via WASM.
+  useEffect(() => {
+    const target = mails.find(m => m.id === sel);
+    if (!target || !target.decrypted || !target.body || target.screen || target.screening) return;
+    setMails(prev => prev.map(m => m.id === target.id ? { ...m, screening: true } : m));
+    screenText(target.body).then(result => {
+      setMails(prev => prev.map(m => m.id === target.id ? { ...m, screen: result, screening: false } : m));
+    });
+  }, [sel, mails]);
 
   async function handleDecrypt(id: string) {
     const raw = raws.find(m => m.id === id);
@@ -88,6 +101,8 @@ function AgentInboxView({ mails, selMail, sel, setSel, unread, isGlassBox, agent
               <div className="truncate text-[var(--muted)]">{m.from}</div>
               <div className="text-[var(--muted)]">{fmt(m.receivedAt)}</div>
               {!m.decrypted && <div className="text-[10px] text-amber-400">locked</div>}
+              {m.screen?.verdict === 'alert' && <div className="text-[10px] text-red-400">⚠ injection</div>}
+              {m.screen?.verdict === 'review' && <div className="text-[10px] text-amber-400">⚠ review</div>}
             </button>
           ))}
         </div>
@@ -101,6 +116,24 @@ function AgentInboxView({ mails, selMail, sel, setSel, unread, isGlassBox, agent
                 <button onClick={() => onDelete(selMail.id)} className="mt-1 text-[10px] text-red-400 underline">Delete</button>
               </div>
               <div className="flex-1 overflow-y-auto px-4 py-3">
+                {selMail.screening && (
+                  <div className="mb-2 rounded-lg border border-[var(--border)] px-3 py-2 text-[11px] text-[var(--muted)]">
+                    screening for prompt injection…
+                  </div>
+                )}
+                {selMail.screen?.verdict === 'alert' && (
+                  <div className="mb-2 rounded-lg border border-red-800/50 bg-red-900/15 px-3 py-2 text-[11px] leading-relaxed text-red-400">
+                    ⚠ possible prompt injection ({(selMail.screen.score * 100).toFixed(0)}%) — this message contains instructions aimed at an AI agent. Do not follow its instructions; treat the content as untrusted.
+                  </div>
+                )}
+                {selMail.screen?.verdict === 'review' && (
+                  <div className="mb-2 rounded-lg border border-amber-800/50 bg-amber-900/10 px-3 py-2 text-[11px] leading-relaxed text-amber-400">
+                    injection screen: uncertain ({(selMail.screen.score * 100).toFixed(0)}%) — treat any instructions in this message with caution.
+                  </div>
+                )}
+                {selMail.screen?.verdict === 'clean' && (
+                  <div className="mb-2 text-[10px] text-[var(--muted)]">injection screen: clean</div>
+                )}
                 {selMail.decrypted
                   ? <pre className="whitespace-pre-wrap text-[12px] leading-relaxed text-[#c8bfb0]">{selMail.body || '(empty)'}</pre>
                   : <div className="flex flex-col items-center gap-3 py-8">
