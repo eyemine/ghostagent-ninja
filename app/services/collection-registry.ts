@@ -74,7 +74,7 @@ export const COLLECTION_REGISTRY: Record<string, CollectionConfig> = {
     name: 'Chonk',
     icon: '🦀',
     description: 'Chonk NFT collection on Base — the original ghost agent overlay',
-    contract: '0x07152bfde079b5319e5308C43fB1DBc9C76CB4f9',
+    contract: '0x07152bfde079b5319e5308C43fB1Dbc9C76cb4F9',
     chainId: 8453,
     rpcUrl: 'https://mainnet.base.org',
     // A: CHONK.123@nftmail.box  /  chonk123.nftmail.gno
@@ -93,7 +93,7 @@ export const COLLECTION_REGISTRY: Record<string, CollectionConfig> = {
     name: 'POWNFT',
     icon: '💥',
     description: 'POWNFT — on-chain generative art on Ethereum',
-    contract: '0x9abb7bddc43fa67c76a62d8c016513827f59be1b',
+    contract: '0x9Abb7BdDc43FA67c76a62d8C016513827f59bE1b',
     chainId: 1,
     rpcUrl: process.env.ETH_RPC_URL || 'https://ethereum.publicnode.com',
     // A: ATOM.42@nftmail.box    /  atom42.nftmail.gno
@@ -131,7 +131,7 @@ export const COLLECTION_REGISTRY: Record<string, CollectionConfig> = {
     name: 'Normies',
     icon: '🙂',
     description: 'Normies NFT collection on Ethereum',
-    contract: '0x9eb6e2025b64f340691e424b7fe7022ffde12438',
+    contract: '0x9Eb6E2025B64f340691e424b7fe7022fFDE12438',
     chainId: 1,
     rpcUrl: 'https://eth-mainnet.g.alchemy.com/v2/demo',
     // A: NORMIE.1@nftmail.box   /  normie1.nftmail.gno
@@ -150,7 +150,7 @@ export const COLLECTION_REGISTRY: Record<string, CollectionConfig> = {
     name: 'MoonCats',
     icon: '🐱',
     description: 'MoonCats Acclimated — OG on-chain cats on Ethereum',
-    contract: '0xc3f733ca98e0dad0386979eb96fb1722a1a05e69',
+    contract: '0xc3f733ca98E0daD0386979Eb96fb1722A1A05E69',
     chainId: 1,
     rpcUrl: process.env.ETH_RPC_URL || 'https://ethereum.publicnode.com',
     // A: mooncat.1@nftmail.box   /  mooncat1.nftmail.gno
