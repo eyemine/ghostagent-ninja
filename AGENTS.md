@@ -110,3 +110,15 @@ High-priority tasks:
 - ~~Add victor TBA `0x56e71aa4bddfdfae7805de8f0a1f68c34748efbb` as signer on victor Safe~~ — that TBA is bound to the typo impl (no code); create a NEW TBA via canonical `0x55266d75D1a1…` proxy + `initialize(0x41C8f394…)` instead (see `docs/TBA_GOVERNOR_SPEC.md`)
 - Auth guard on `setAgentProfile` worker action (verify Safe ownership)
 - Swarm demo data for Swarm Verifier
+
+## Self-hosted ghostagent indexer (Hetzner box, added 2026-12-03)
+
+The protocol indexer (Gnosis chain: ERC-8004 registry, GhostRegistry v2, SLD registrars,
+ERC-8048 MetadataRegistry) is self-hosted on `46.225.158.75` alongside the nftfax one:
+
+- Source: `/opt/ghostagent-indexer` on the box (copy of `indexer/` in this repo — rsync after changes, then `docker restart ghostagent-envio-indexer`)
+- Containers: `ghostagent-envio-indexer` (node:22-bookworm, host network) + `ghostagent-envio-hasura` (port 8082); data in shared `envio-postgres`, schema `ghostagent`
+- Started with plain `npx envio start` — **never `-r`**: that flag wipes and resyncs from scratch on every container restart (the nftfax container has this flaw)
+- Public endpoint: `https://nftfax.app/ghostindex/v1/graphql` (nginx path-prefix on the nftfax.app vhost, behind Cloudflare). Hasura admin secret in `/root/.ghostagent-hasura-secret` on the box
+- Both indexers share one HyperSync free-tier token (15 req/min). Tail-polling retries are normal; if nftfax realtime lags badly, generate a second token at envio.dev/app/api-tokens
+- The hosted envio.dev deployment (`eyemine/ghostagent-indexer`) is redundant now — safe to let expire
