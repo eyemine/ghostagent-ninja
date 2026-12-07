@@ -1,16 +1,7 @@
 [build]
   command = "npm run build"
   publish = ".next"
-  environment = { SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_ALCHEMY_API_KEY,NEXT_PUBLIC_HITL_FACTORY_ADDRESS" }
-
-[build.environment]
-  # next build was crashing with SIGSEGV (exit 139) once the transformers.js
-  # client bundles joined the compile — V8's default heap ceiling, not a code
-  # error. Netlify build containers have headroom beyond Node's default cap.
-  NODE_OPTIONS = "--max-old-space-size=6144"
-  # Pin Node 20: the build image's default Node is unpinned and newer majors
-  # are a known-crashy combination with Next 14.0.4's swc native binary.
-  NODE_VERSION = "20"
+  environment = { SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_ALCHEMY_API_KEY,NEXT_PUBLIC_HITL_FACTORY_ADDRESS", NODE_OPTIONS = "--max-old-space-size=6144", NODE_VERSION = "20" }
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
