@@ -49,7 +49,7 @@ next-env.d.ts
 cache/
 out/
 broadcast/
-lib/
+/lib/
 
 # Hardhat
 artifacts/
@@ -59,10 +59,10 @@ coverage/
 # Local Netlify folder
 .netlify
 
-# Non-web source (Solidity — not needed for Next.js deploy)
-/src/
-/contracts/
+# Non-web docs (Solidity sources in src/ and contracts/ ARE tracked)
 docs/*.md
+# accidental nested envio scaffolding
+/src/src/
 tsconfig.tsbuildinfo
 package-lock.json
 

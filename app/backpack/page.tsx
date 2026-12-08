@@ -38,11 +38,13 @@ import {
   formatUnits,
   normAddr,
   loadHeldNfts,
+  resolveNftPlayer,
   loadPowHolding,
   POWNFT,
   POWNFT_ABI,
   type BackpackInventory,
   type HeldNft,
+  type NftPlayer,
   type PowHolding,
   type TbaOperation,
 } from '../lib/backpack';
@@ -100,6 +102,9 @@ export default function BackpackPage() {
 
   const [inventory, setInventory] = useState<BackpackInventory | null>(null);
   const [heldNfts, setHeldNfts] = useState<HeldNft[]>([]);
+  const [players, setPlayers] = useState<Record<string, NftPlayer>>({});
+  const [resolving, setResolving] = useState<string | null>(null);
+  const [activeTrack, setActiveTrack] = useState<string | null>(null);
   const [pow, setPow] = useState<PowHolding | null>(null);
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -268,6 +273,21 @@ export default function BackpackPage() {
       [opTransferToken(t.config.address, transferTo as Address, parseUnits(transferAmt, t.config.decimals))],
       `transfer ${transferAmt} ${t.config.symbol}`,
     );
+  };
+
+  const playNft = async (n: HeldNft) => {
+    if (!selected) return;
+    const key = `${n.contract}:${n.tokenId}`;
+    setResolving(key);
+    try {
+      const p = await resolveNftPlayer(
+        clientFor(selected.chainId), n.contract, n.tokenId, n.standard, n.playerUrl,
+      );
+      setPlayers((prev) => ({ ...prev, [key]: p }));
+    } catch {
+      setPlayers((prev) => ({ ...prev, [key]: { kind: 'none' } }));
+    }
+    setResolving(null);
   };
 
   const doRevoke = async (token: Address, spender: Address, symbol: string) => {
@@ -533,17 +553,90 @@ export default function BackpackPage() {
                 {heldNfts.length > 0 && (
                   <div className="bp-card">
                     <div className="bp-card-title">NFTs in backpack</div>
-                    {heldNfts.map((n) => (
-                      <div className="bp-kv" key={`${n.contract}:${n.tokenId}`}>
-                        <span>{n.name} #{n.tokenId.toString()}</span>
-                        <span className="mono">
-                          {n.balance !== null && `×${n.balance} `}
-                          {n.link && (
-                            <a href={n.link} target="_blank" rel="noreferrer">view ↗</a>
+                    {heldNfts.map((n) => {
+                      const key = `${n.contract}:${n.tokenId}`;
+                      const player = players[key];
+                      return (
+                        <div key={key} className="bp-nftrow">
+                          <div className="bp-kv">
+                            <span>{n.name} #{n.tokenId.toString()}</span>
+                            <span className="mono">
+                              {n.balance !== null && `×${n.balance} `}
+                              <button
+                                className="bp-mini"
+                                disabled={resolving === key}
+                                title="Play this NFT's audio/embed"
+                                onClick={() => playNft(n)}
+                              >
+                                {resolving === key ? '…' : '▶'}
+                              </button>
+                              {n.link && (
+                                <a href={n.link} target="_blank" rel="noreferrer">view ↗</a>
+                              )}
+                            </span>
+                          </div>
+                          {player?.tracks?.length ? (
+                            <div className="bp-tracks">
+                              {player.tracks.map((t, i) => {
+                                const tkey = `${key}:${i}`;
+                                const active = activeTrack === tkey;
+                                return (
+                                  <div key={tkey}>
+                                    <div className="bp-trackrow">
+                                      <button
+                                        className="bp-mini"
+                                        onClick={() => setActiveTrack(active ? null : tkey)}
+                                      >
+                                        {active ? '■' : '▶'}
+                                      </button>
+                                      <span className="bp-tracktitle">
+                                        {t.title || `track ${i + 1}`}
+                                        {t.artist ? ` — ${t.artist}` : ''}
+                                      </span>
+                                    </div>
+                                    {active && t.kind === 'audio' && (
+                                      <audio className="bp-audio" controls autoPlay src={t.src} />
+                                    )}
+                                    {active && t.kind === 'iframe' && (
+                                      <iframe
+                                        className="bp-embed bp-embed-sm"
+                                        src={t.src}
+                                        title={t.title || 'track'}
+                                        sandbox="allow-scripts allow-same-origin allow-popups"
+                                        loading="lazy"
+                                      />
+                                    )}
+                                  </div>
+                                );
+                              })}
+                              {player.profileUrl && (
+                                <a className="bp-note" href={player.profileUrl} target="_blank" rel="noreferrer">
+                                  artist on purebpm ↗
+                                </a>
+                              )}
+                            </div>
+                          ) : (
+                            <>
+                              {player?.kind === 'audio' && player.src && (
+                                <audio className="bp-audio" controls preload="none" src={player.src} />
+                              )}
+                              {player?.kind === 'iframe' && player.src && (
+                                <iframe
+                                  className="bp-embed"
+                                  src={player.src}
+                                  title={player.title || `${n.name} #${n.tokenId}`}
+                                  sandbox="allow-scripts allow-same-origin allow-popups"
+                                  loading="lazy"
+                                />
+                              )}
+                              {player?.kind === 'none' && (
+                                <div className="bp-note">no playable audio found on this item</div>
+                              )}
+                            </>
                           )}
-                        </span>
-                      </div>
-                    ))}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 

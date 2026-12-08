@@ -406,6 +406,10 @@ export interface NftWatchEntry {
   idRange?: { from: number; to: number };
   /** optional link template, {id} = tokenId */
   link?: string;
+  /** direct player URL template ({id} = tokenId) for collections whose
+      tokenURI can't express it (e.g. pownft atoms → pownft.com/atom/{id});
+      takes precedence over tokenURI resolution */
+  playerUrl?: string;
 }
 
 export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
@@ -420,9 +424,179 @@ export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
     // TODO(user): add contract for nftfax "Chain Chonk" wearables
     // TODO(user): add custom KLIMA stake contract
   ],
-  1: [],
+  1: [
+    {
+      name: 'POWNFT',
+      contract: '0x9abb7bddc43fa67c76a62d8c016513827f59bE1b',
+      standard: '721',
+      link: 'https://www.pownft.com/atom/{id}',
+      playerUrl: 'https://www.pownft.com/atom/{id}',
+    },
+  ],
   100: [],
 };
+
+// ---- audio/embed player resolution -----------------------------------------
+// A held NFT "plays" when we can hand the browser something renderable:
+//   audio  -> <audio> element for mp3/wav/ogg (plain files or animation_url)
+//   iframe -> embeddable page (purebpm /track/, pownft atom pages, soundcloud)
+// Resolution is lazy — the page calls this on click, so inventory load never
+// pays for metadata nobody listens to.
+
+export interface PlayerTrack {
+  title?: string;
+  artist?: string;
+  kind: 'audio' | 'iframe';
+  src: string;
+}
+
+export interface NftPlayer {
+  kind: 'audio' | 'iframe' | 'none';
+  src?: string;
+  title?: string;
+  tracks?: PlayerTrack[];   // purebpm artist collection, takes render priority
+  profileUrl?: string;      // link back to the artist page
+}
+
+const TOKEN_URI_ABI = parseAbi([
+  'function tokenURI(uint256) view returns (string)',
+  'function uri(uint256) view returns (string)',
+]);
+const AUDIO_EXT = /\.(mp3|wav|ogg|oga|m4a|flac)(\?|#|$)/i;
+const EMBEDDABLE_HOST = /(?:^|\.)(pownft\.com|soundcloud\.com|open\.spotify\.com|audius\.co)$/i;
+
+function httpUrl(u: string): string | null {
+  if (/^https?:\/\//i.test(u)) return u;
+  if (u.startsWith('ipfs://')) return `https://ipfs.io/ipfs/${u.slice(7)}`;
+  return null;
+}
+
+// purebpm: hotchonks log in with their token-bound accounts, so the site maps
+// (contract_address, token_id) -> nft_profile -> tracks. Anon key is the public
+// read key shipped in purebpm's own bundle (RLS-gated reads only).
+const PB_SUPA = 'https://wlphbtvpygpnshcyqaao.supabase.co';
+const PB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndscGhidHZweWdwbnNoY3lxYWFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDY5NjE2MzUsImV4cCI6MjA2MjUzNzYzNX0.Wvuu9FS3zYq_F1lv_6oDB7pHa9hBIi0pZqW3AoGBKng';
+const PB_CDN = 'https://cdn.purebpm.com/generated-music/';
+
+interface PbTrackRow {
+  title?: string;
+  artist?: string;
+  preview_url?: string | null;
+  audio_url?: string | null;
+  external_url?: string | null;
+  local_audio_path?: string | null;
+}
+
+async function pbGet(path: string): Promise<PbTrackRow[]> {
+  const res = await fetch(`${PB_SUPA}/rest/v1/${path}`, {
+    headers: { apikey: PB_ANON, Authorization: `Bearer ${PB_ANON}` },
+    signal: AbortSignal.timeout(6000),
+  });
+  return res.ok ? res.json() : [];
+}
+
+function pbTrackSrc(r: PbTrackRow): PlayerTrack | null {
+  const http = [r.audio_url, r.preview_url].find(
+    (u): u is string => !!u && /^https?:\/\//.test(u),
+  );
+  if (http) return { title: r.title, artist: r.artist, kind: 'audio', src: http };
+  if (r.local_audio_path) {
+    const p = r.local_audio_path.replace(/^\/+/, '');
+    const src = /^https?:\/\//.test(p) ? p : PB_CDN + p;
+    return { title: r.title, artist: r.artist, kind: 'audio', src };
+  }
+  if (r.external_url && /soundcloud\.com/i.test(r.external_url)) {
+    return {
+      title: r.title, artist: r.artist, kind: 'iframe',
+      src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(r.external_url)}`,
+    };
+  }
+  return null;
+}
+
+export async function resolvePurebpmTracks(
+  contract: string, tokenId: bigint,
+): Promise<{ tracks: PlayerTrack[]; profileUrl?: string }> {
+  try {
+    const prof = await pbGet(
+      `nft_profiles?select=id,username_slug,artist_name` +
+      `&contract_address=eq.${contract.toLowerCase()}&token_id=eq.${tokenId}&limit=1`,
+    ) as { id: string; username_slug?: string }[];
+    const p = prof?.[0];
+    if (!p) return { tracks: [] };
+    const sel = 'select=title,artist,preview_url,audio_url,external_url,local_audio_path';
+    const [crate, uploads, generated] = await Promise.all([
+      pbGet(`user_tracks?profile_id=eq.${p.id}&${sel}&is_visible=eq.true&limit=50`),
+      pbGet(`user_uploaded_tracks?profile_id=eq.${p.id}&${sel}&is_released=eq.true&limit=50`),
+      pbGet(`user_generated_music?profile_id=eq.${p.id}&${sel}&limit=50`),
+    ]);
+    const tracks = [...crate, ...uploads, ...generated]
+      .map(pbTrackSrc)
+      .filter((t): t is PlayerTrack => !!t);
+    return {
+      tracks,
+      profileUrl: p.username_slug ? `https://www.purebpm.com/${p.username_slug}` : undefined,
+    };
+  } catch { return { tracks: [] }; }
+}
+
+export async function resolveNftPlayer(
+  client: PublicClient,
+  contract: Address,
+  tokenId: bigint,
+  standard: '721' | '1155',
+  playerUrl?: string,
+): Promise<NftPlayer> {
+  // 1. the collection's own player page wins when declared
+  if (playerUrl) {
+    const src = playerUrl.replace('{id}', tokenId.toString());
+    if (AUDIO_EXT.test(src)) return { kind: 'audio', src };
+    return { kind: 'iframe', src };
+  }
+  // 2. purebpm artist collection (any NFT can have a purebpm profile)
+  const pbPromise = resolvePurebpmTracks(contract, tokenId);
+  // 3. tokenURI → JSON metadata → animation_url / audio fields
+  let meta: Record<string, unknown> | null = null;
+  try {
+    const fn = standard === '1155' ? ('uri' as const) : ('tokenURI' as const);
+    const uri = (await client.readContract({
+      address: normAddr(contract), abi: TOKEN_URI_ABI, functionName: fn, args: [tokenId],
+    })) as string;
+    if (uri?.startsWith('data:application/json')) {
+      const json = uri.slice(uri.indexOf(',') + 1);
+      meta = /base64/i.test(uri.slice(0, uri.indexOf(',')))
+        ? JSON.parse(atob(json))
+        : JSON.parse(decodeURIComponent(json));
+    } else if (uri) {
+      const http = httpUrl(uri);
+      if (http) {
+        const res = await fetch(http, { signal: AbortSignal.timeout(8000) });
+        if (res.ok) meta = await res.json();
+      }
+    }
+  } catch { /* fallthrough — a metadata failure is not a player failure */ }
+  const pb = await pbPromise;
+  if (!meta) {
+    return pb.tracks.length
+      ? { kind: 'none', tracks: pb.tracks, profileUrl: pb.profileUrl }
+      : { kind: 'none' };
+  }
+  const title = typeof meta.name === 'string' ? meta.name : undefined;
+  const candidates = [meta.animation_url, meta.audio, meta.audio_url, meta.losslessAudio]
+    .filter((v): v is string => typeof v === 'string' && v.length > 4);
+  const attach = (p: NftPlayer): NftPlayer =>
+    pb.tracks.length ? { ...p, tracks: pb.tracks, profileUrl: pb.profileUrl } : p;
+  for (const c of candidates) {
+    const http = httpUrl(c);
+    if (!http) continue;
+    if (AUDIO_EXT.test(http)) return attach({ kind: 'audio', src: http, title });
+    if (EMBEDDABLE_HOST.test(new URL(http).hostname)) return attach({ kind: 'iframe', src: http, title });
+  }
+  // animation_url with no audio extension: embed it if it's plain HTML/media
+  const anim = typeof meta.animation_url === 'string' ? httpUrl(meta.animation_url) : null;
+  if (anim) return attach({ kind: 'iframe', src: anim, title });
+  return attach({ kind: 'none', title });
+}
 
 export interface HeldNft {
   name: string;
@@ -430,6 +604,8 @@ export interface HeldNft {
   tokenId: bigint;
   balance: bigint | null; // null for 721 (always 1 when held)
   link?: string;
+  standard: '721' | '1155';
+  playerUrl?: string; // already {id}-substituted
 }
 
 const ERC1155_ABI = parseAbi([
@@ -475,6 +651,8 @@ export async function loadHeldNfts(
               name: entry.name, contract: entry.contract,
               tokenId: ids[i + j], balance: bal,
               link: entry.link?.replace('{id}', ids[i + j].toString()),
+              standard: entry.standard,
+              playerUrl: entry.playerUrl?.replace('{id}', ids[i + j].toString()),
             });
           }
         });
@@ -497,6 +675,8 @@ export async function loadHeldNfts(
               name: entry.name, contract: entry.contract,
               tokenId: ids[i + j], balance: null,
               link: entry.link?.replace('{id}', ids[i + j].toString()),
+              standard: entry.standard,
+              playerUrl: entry.playerUrl?.replace('{id}', ids[i + j].toString()),
             });
           }
         });
@@ -527,6 +707,8 @@ export async function loadHeldNfts(
               name: entry.name, contract: entry.contract,
               tokenId: r.result as bigint, balance: null,
               link: entry.link?.replace('{id}', (r.result as bigint).toString()),
+              standard: entry.standard,
+              playerUrl: entry.playerUrl?.replace('{id}', (r.result as bigint).toString()),
             });
           }
         });
