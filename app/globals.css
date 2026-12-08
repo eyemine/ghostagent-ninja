@@ -150,6 +150,7 @@ body {
   border: 1px solid var(--border); border-radius: 6px; background: #000;
 }
 .bp-embed-sm { height: 120px; }
+.bp-embed-xs { height: 96px; }
 .bp-tracks { margin: 2px 0 6px; }
 .bp-trackrow { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 11px; }
 .bp-trackrow .bp-mini { margin: 0; }

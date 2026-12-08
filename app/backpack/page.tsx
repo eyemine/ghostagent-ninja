@@ -223,6 +223,15 @@ export default function BackpackPage() {
     refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    setPlayers({});
+    setActiveTrack(null);
+    if (selected && (selected.collectionId === 'chonk' || selected.collectionId === 'pownft')) {
+      void playOwn();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+
   const isOwner =
     !!walletAddr && !!inventory?.owner &&
     inventory.owner.toLowerCase() === walletAddr.toLowerCase();
@@ -310,7 +319,7 @@ export default function BackpackPage() {
     setResolving(null);
   };
 
-  const renderPlayer = (key: string, player: NftPlayer) => (
+  const renderPlayer = (key: string, player: NftPlayer, compact = false) => (
     player.tracks?.length ? (
       <div className="bp-tracks">
         {player.tracks.map((t, i) => {
@@ -351,7 +360,8 @@ export default function BackpackPage() {
         )}
         {player.kind === 'iframe' && player.src && (
           <iframe
-            className="bp-embed" src={player.src} title={player.title || 'player'}
+            className={compact ? 'bp-embed bp-embed-xs' : 'bp-embed'}
+            src={player.src} title={player.title || 'player'}
             sandbox="allow-scripts allow-same-origin allow-popups" loading="lazy"
           />
         )}
@@ -549,9 +559,14 @@ export default function BackpackPage() {
                   </button>
                 </span>
               </div>
-              {players.own && renderPlayer('own', players.own)}
-              {players.own?.kind === 'iframe' && (
-                <div className="bp-note">atom audio is generated in-page — press play inside the embed</div>
+              {players.own && renderPlayer('own', players.own, selected.collectionId === 'pownft')}
+              {selected.collectionId === 'pownft' && players.own?.kind === 'iframe' && (
+                <div className="bp-note">
+                  press ▶ in the strip — audio is generated on-chain by the atom ·{' '}
+                  <a href={`https://www.pownft.com/atom/${selected.tokenId}`} target="_blank" rel="noreferrer">
+                    full atom page ↗
+                  </a>
+                </div>
               )}
             </div>
 

@@ -66,10 +66,8 @@ export const TOKEN_WATCHLIST: Record<number, TokenConfig[]> = {
   8453: [
     { symbol: 'USDC', address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', decimals: 6 },
     { symbol: 'WETH', address: '0x4200000000000000000000000000000000000006', decimals: 18 },
-    { symbol: 'KLIMA', address: '0xDCEFd8C8fCc492630B943ABcaB3429F12Ea9Fea2', decimals: 9 },
     { symbol: 'kVCM', address: '0x00fBAC94Fec8D4089d3fe979F39454F48c71A65d', decimals: 18 },
     { symbol: 'K2', address: '0x59081d974a0C635Fae3e8195F34f879B591B6519', decimals: 18 },
-    { symbol: 'cbETH', address: '0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22', decimals: 18 },
   ],
   1: [
     { symbol: 'USDC', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6 },
@@ -435,12 +433,6 @@ export interface NftWatchEntry {
 
 export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
   8453: [
-    {
-      name: 'Chonk',
-      contract: '0x07152bfde079b5319e5308c43fb1dbc9c76cb4f9',
-      standard: '721',
-      link: 'https://opensea.io/assets/base/0x07152bfde079b5319e5308c43fb1dbc9c76cb4f9/{id}',
-    },
     {
       name: 'BasePaint',
       contract: '0xba5e05cb26b78eda3a2f8e3b3814726305dcac83',
