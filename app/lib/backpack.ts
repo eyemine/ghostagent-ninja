@@ -67,6 +67,8 @@ export const TOKEN_WATCHLIST: Record<number, TokenConfig[]> = {
     { symbol: 'USDC', address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', decimals: 6 },
     { symbol: 'WETH', address: '0x4200000000000000000000000000000000000006', decimals: 18 },
     { symbol: 'KLIMA', address: '0xDCEFd8C8fCc492630B943ABcaB3429F12Ea9Fea2', decimals: 9 },
+    { symbol: 'kVCM', address: '0x00fBAC94Fec8D4089d3fe979F39454F48c71A65d', decimals: 18 },
+    { symbol: 'K2', address: '0x59081d974a0C635Fae3e8195F34f879B591B6519', decimals: 18 },
     { symbol: 'cbETH', address: '0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22', decimals: 18 },
   ],
   1: [
@@ -264,6 +266,25 @@ export function opTransferToken(token: Address, to: Address, amount: bigint): Tb
   };
 }
 
+const NFT_TRANSFER_ABI = parseAbi([
+  'function safeTransferFrom(address from, address to, uint256 tokenId)',
+  'function safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes data)',
+]);
+
+/** transfer a held NFT out of the TBA (721: amount ignored) */
+export function opTransferNft(
+  standard: '721' | '1155', nft: Address, from: Address, to: Address, tokenId: bigint, amount = 1n,
+): TbaOperation {
+  return {
+    to: nft,
+    value: 0n,
+    data: standard === '1155'
+      ? encodeFunctionData({ abi: NFT_TRANSFER_ABI, functionName: 'safeTransferFrom', args: [from, to, tokenId, amount, '0x'] })
+      : encodeFunctionData({ abi: NFT_TRANSFER_ABI, functionName: 'safeTransferFrom', args: [from, to, tokenId] }),
+    operation: 0,
+  };
+}
+
 export function opApprove(token: Address, spender: Address, amount: bigint): TbaOperation {
   return {
     to: token,
@@ -415,6 +436,12 @@ export interface NftWatchEntry {
 export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
   8453: [
     {
+      name: 'Chonk',
+      contract: '0x07152bfde079b5319e5308c43fb1dbc9c76cb4f9',
+      standard: '721',
+      link: 'https://opensea.io/assets/base/0x07152bfde079b5319e5308c43fb1dbc9c76cb4f9/{id}',
+    },
+    {
       name: 'BasePaint',
       contract: '0xba5e05cb26b78eda3a2f8e3b3814726305dcac83',
       standard: '1155',
@@ -434,6 +461,11 @@ export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
     },
   ],
   100: [],
+};
+
+/** direct player pages for a backpack's own NFT, keyed by collection id */
+export const COLLECTION_PLAYER_URL: Record<string, string> = {
+  pownft: 'https://www.pownft.com/atom/{id}',
 };
 
 // ---- audio/embed player resolution -----------------------------------------

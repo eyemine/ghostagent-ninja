@@ -39,6 +39,8 @@ import {
   normAddr,
   loadHeldNfts,
   resolveNftPlayer,
+  opTransferNft,
+  COLLECTION_PLAYER_URL,
   loadPowHolding,
   POWNFT,
   POWNFT_ABI,
@@ -105,6 +107,9 @@ export default function BackpackPage() {
   const [players, setPlayers] = useState<Record<string, NftPlayer>>({});
   const [resolving, setResolving] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<string | null>(null);
+  const [nftSendKey, setNftSendKey] = useState('');
+  const [nftSendTo, setNftSendTo] = useState('');
+  const [nftSendAmt, setNftSendAmt] = useState('1');
   const [pow, setPow] = useState<PowHolding | null>(null);
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -290,6 +295,83 @@ export default function BackpackPage() {
     setResolving(null);
   };
 
+  const playOwn = async () => {
+    if (!selected) return;
+    setResolving('own');
+    try {
+      const p = await resolveNftPlayer(
+        clientFor(selected.chainId), selected.contract, BigInt(selected.tokenId), '721',
+        COLLECTION_PLAYER_URL[selected.collectionId],
+      );
+      setPlayers((prev) => ({ ...prev, own: p }));
+    } catch {
+      setPlayers((prev) => ({ ...prev, own: { kind: 'none' } }));
+    }
+    setResolving(null);
+  };
+
+  const renderPlayer = (key: string, player: NftPlayer) => (
+    player.tracks?.length ? (
+      <div className="bp-tracks">
+        {player.tracks.map((t, i) => {
+          const tkey = `${key}:${i}`;
+          const active = activeTrack === tkey;
+          return (
+            <div key={tkey}>
+              <div className="bp-trackrow">
+                <button className="bp-mini" onClick={() => setActiveTrack(active ? null : tkey)}>
+                  {active ? '■' : '▶'}
+                </button>
+                <span className="bp-tracktitle">
+                  {t.title || `track ${i + 1}`}{t.artist ? ` — ${t.artist}` : ''}
+                </span>
+              </div>
+              {active && t.kind === 'audio' && (
+                <audio className="bp-audio" controls autoPlay src={t.src} />
+              )}
+              {active && t.kind === 'iframe' && (
+                <iframe
+                  className="bp-embed bp-embed-sm" src={t.src} title={t.title || 'track'}
+                  sandbox="allow-scripts allow-same-origin allow-popups" loading="lazy"
+                />
+              )}
+            </div>
+          );
+        })}
+        {player.profileUrl && (
+          <a className="bp-note" href={player.profileUrl} target="_blank" rel="noreferrer">
+            artist on purebpm ↗
+          </a>
+        )}
+      </div>
+    ) : (
+      <>
+        {player.kind === 'audio' && player.src && (
+          <audio className="bp-audio" controls preload="none" src={player.src} />
+        )}
+        {player.kind === 'iframe' && player.src && (
+          <iframe
+            className="bp-embed" src={player.src} title={player.title || 'player'}
+            sandbox="allow-scripts allow-same-origin allow-popups" loading="lazy"
+          />
+        )}
+        {player.kind === 'none' && (
+          <div className="bp-note">no playable audio found</div>
+        )}
+      </>
+    )
+  );
+
+  const doSendNft = async () => {
+    if (!inventory || !selected || !nftSendKey || !nftSendTo) return;
+    const n = heldNfts.find((x) => `${x.contract}:${x.tokenId}` === nftSendKey);
+    if (!n) return;
+    await runOps(
+      [opTransferNft(n.standard, n.contract, inventory.tba, nftSendTo as Address, n.tokenId, BigInt(nftSendAmt || '1'))],
+      `send ${n.name} #${n.tokenId}`,
+    );
+  };
+
   const doRevoke = async (token: Address, spender: Address, symbol: string) => {
     await runOps([opApprove(token, spender, 0n)], `revoke ${symbol} approval`);
   };
@@ -456,6 +538,23 @@ export default function BackpackPage() {
               </button>
             </header>
 
+            {/* the backpack's own soundtrack — chonk purebpm tracks / pownft atom */}
+            <div className="bp-card">
+              <div className="bp-card-title">soundtrack</div>
+              <div className="bp-kv">
+                <span>{selected.collectionId === 'pownft' ? 'generative atom audio' : 'this NFT’s music'}</span>
+                <span>
+                  <button className="bp-mini" disabled={resolving === 'own'} onClick={playOwn}>
+                    {resolving === 'own' ? '…' : '▶ play'}
+                  </button>
+                </span>
+              </div>
+              {players.own && renderPlayer('own', players.own)}
+              {players.own?.kind === 'iframe' && (
+                <div className="bp-note">atom audio is generated in-page — press play inside the embed</div>
+              )}
+            </div>
+
             {inventoryError && <div className="bp-error">{inventoryError}</div>}
 
             {inventory && (
@@ -575,65 +674,7 @@ export default function BackpackPage() {
                               )}
                             </span>
                           </div>
-                          {player?.tracks?.length ? (
-                            <div className="bp-tracks">
-                              {player.tracks.map((t, i) => {
-                                const tkey = `${key}:${i}`;
-                                const active = activeTrack === tkey;
-                                return (
-                                  <div key={tkey}>
-                                    <div className="bp-trackrow">
-                                      <button
-                                        className="bp-mini"
-                                        onClick={() => setActiveTrack(active ? null : tkey)}
-                                      >
-                                        {active ? '■' : '▶'}
-                                      </button>
-                                      <span className="bp-tracktitle">
-                                        {t.title || `track ${i + 1}`}
-                                        {t.artist ? ` — ${t.artist}` : ''}
-                                      </span>
-                                    </div>
-                                    {active && t.kind === 'audio' && (
-                                      <audio className="bp-audio" controls autoPlay src={t.src} />
-                                    )}
-                                    {active && t.kind === 'iframe' && (
-                                      <iframe
-                                        className="bp-embed bp-embed-sm"
-                                        src={t.src}
-                                        title={t.title || 'track'}
-                                        sandbox="allow-scripts allow-same-origin allow-popups"
-                                        loading="lazy"
-                                      />
-                                    )}
-                                  </div>
-                                );
-                              })}
-                              {player.profileUrl && (
-                                <a className="bp-note" href={player.profileUrl} target="_blank" rel="noreferrer">
-                                  artist on purebpm ↗
-                                </a>
-                              )}
-                            </div>
-                          ) : (
-                            <>
-                              {player?.kind === 'audio' && player.src && (
-                                <audio className="bp-audio" controls preload="none" src={player.src} />
-                              )}
-                              {player?.kind === 'iframe' && player.src && (
-                                <iframe
-                                  className="bp-embed"
-                                  src={player.src}
-                                  title={player.title || `${n.name} #${n.tokenId}`}
-                                  sandbox="allow-scripts allow-same-origin allow-popups"
-                                  loading="lazy"
-                                />
-                              )}
-                              {player?.kind === 'none' && (
-                                <div className="bp-note">no playable audio found on this item</div>
-                              )}
-                            </>
-                          )}
+                          {player && renderPlayer(key, player)}
                         </div>
                       );
                     })}
@@ -689,6 +730,29 @@ export default function BackpackPage() {
                         send — one signature
                       </button>
                     </div>
+
+                    {heldNfts.length > 0 && (
+                      <div className="bp-action">
+                        <div className="bp-action-head">send nft</div>
+                        <div className="bp-row">
+                          <select className="bp-input" value={nftSendKey} onChange={(e) => setNftSendKey(e.target.value)}>
+                            <option value="">nft…</option>
+                            {heldNfts.map((n) => (
+                              <option key={`${n.contract}:${n.tokenId}`} value={`${n.contract}:${n.tokenId}`}>
+                                {n.name} #{n.tokenId.toString()}{n.standard === '1155' ? ` (×${n.balance})` : ''}
+                              </option>
+                            ))}
+                          </select>
+                          {heldNfts.find((x) => `${x.contract}:${x.tokenId}` === nftSendKey)?.standard === '1155' && (
+                            <input className="bp-input" placeholder="amount" value={nftSendAmt} onChange={(e) => setNftSendAmt(e.target.value)} />
+                          )}
+                        </div>
+                        <input className="bp-input" placeholder="to address 0x…" value={nftSendTo} onChange={(e) => setNftSendTo(e.target.value)} />
+                        <button className="bp-btn bp-primary" disabled={!isOwner || busy || !nftSendKey || !nftSendTo} onClick={doSendNft}>
+                          send nft — one signature
+                        </button>
+                      </div>
+                    )}
 
                     {dexes.length > 0 && (
                       <div className="bp-action">
