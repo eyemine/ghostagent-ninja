@@ -449,7 +449,7 @@ export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
       contract: '0x9abb7bddc43fa67c76a62d8c016513827f59bE1b',
       standard: '721',
       link: 'https://www.pownft.com/atom/{id}',
-      playerUrl: 'https://www.pownftmetadata.com/l/{id}.html',
+      playerUrl: '/atom/{id}',
     },
   ],
   100: [],
@@ -457,9 +457,9 @@ export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
 
 /** direct player pages for a backpack's own NFT, keyed by collection id */
 export const COLLECTION_PLAYER_URL: Record<string, string> = {
-  // the atom's own liveModel — self-contained HTML with generative art + audio
-  // (from the NFT's tokenURI metadata; no frame-blocking headers)
-  pownft: 'https://www.pownftmetadata.com/l/{id}.html',
+  // same-origin proxy of the atom's liveModel + injected control bar
+  // (app/atom/[id]/route.ts) — the model's only UI is click-driven
+  pownft: '/atom/{id}',
 };
 
 // ---- audio/embed player resolution -----------------------------------------
@@ -550,16 +550,15 @@ export async function resolvePurebpmTracks(
     ) as { id: string; username_slug?: string }[];
     const p = prof?.[0];
     if (!p) return { tracks: [] };
-    // Own tracks only — user_tracks is a favorites/crate table (rows can be
-    // other artists' reposts), so it's included only for rows with a direct
-    // audio file, never for external_url-only entries.
+    // Own tracks only — user_tracks is a favorites/crate table (its rows can
+    // carry mirrored audio files for tracks the profile does NOT own), so the
+    // only sources are the two release tables.
     const sel = 'select=title,artist,preview_url,audio_url,external_url,local_audio_path';
-    const [uploads, generated, library] = await Promise.all([
+    const [uploads, generated] = await Promise.all([
       pbGet(`user_uploaded_tracks?profile_id=eq.${p.id}&${sel}&is_released=eq.true&audio_url=not.is.null&limit=50`),
       pbGet(`user_generated_music?profile_id=eq.${p.id}&${sel}&is_released=eq.true&is_hidden_from_public=eq.false&limit=50`),
-      pbGet(`user_tracks?profile_id=eq.${p.id}&${sel}&is_visible=eq.true&or=(audio_url.not.is.null,preview_url.not.is.null,local_audio_path.not.is.null)&limit=50`),
     ]);
-    const tracks = [...uploads, ...generated, ...library]
+    const tracks = [...uploads, ...generated]
       .map(pbTrackSrc)
       .filter((t): t is PlayerTrack => !!t);
     return {

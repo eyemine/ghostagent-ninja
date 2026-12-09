@@ -342,7 +342,7 @@ export default function BackpackPage() {
               {active && t.kind === 'iframe' && (
                 <iframe
                   className="bp-embed bp-embed-sm" src={t.src} title={t.title || 'track'}
-                  sandbox="allow-scripts allow-same-origin allow-popups" loading="lazy"
+                  sandbox={compact ? 'allow-scripts allow-popups' : 'allow-scripts allow-same-origin allow-popups'} loading="lazy"
                 />
               )}
             </div>
@@ -363,7 +363,7 @@ export default function BackpackPage() {
           <iframe
             className={compact ? 'bp-embed bp-embed-atom' : 'bp-embed'}
             src={player.src} title={player.title || 'player'}
-            sandbox="allow-scripts allow-same-origin allow-popups"
+            sandbox={compact ? 'allow-scripts allow-popups' : 'allow-scripts allow-same-origin allow-popups'}
             loading="lazy"
           />
         )}
