@@ -257,10 +257,12 @@ export async function verifyAnchor(
 
 // ─── Worker KV records ────────────────────────────────────────────────────────
 
+const WORKER_SECRET = process.env.WORKER_SECRET || process.env.WEBHOOK_SECRET || '';
+
 async function workerPost(body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const res = await fetch(WORKER_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Worker-Secret': WORKER_SECRET },
     body: JSON.stringify(body),
     cache: 'no-store',
   });
@@ -303,5 +305,20 @@ export async function fetchAttestation(contentHash: string): Promise<Attestation
     return JSON.parse(data.value) as AttestationRecord;
   } catch {
     return null;
+  }
+}
+
+/** All recorded attestations for a subject (e.g. the NFT's CAIP-19 id). */
+export async function listAttestations(subject: string): Promise<AttestationRecord[]> {
+  try {
+    const idx = await workerPost({
+      action: 'kvGet', key: `attestations:${subject.toLowerCase()}`,
+    });
+    if (typeof idx.value !== 'string' || !idx.value) return [];
+    const hashes = JSON.parse(idx.value) as string[];
+    const recs = await Promise.all(hashes.map(fetchAttestation));
+    return recs.filter((r): r is AttestationRecord => !!r);
+  } catch {
+    return [];
   }
 }

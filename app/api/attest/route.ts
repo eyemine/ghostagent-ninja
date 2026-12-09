@@ -25,6 +25,7 @@ import {
   verifyAnchor,
   recordAttestation,
   fetchAttestation,
+  listAttestations,
   type AttestationDocument,
   type AttestationRecord,
 } from '../../services/attestation';
@@ -68,6 +69,12 @@ function authorized(req: NextRequest, secret?: string): boolean {
 export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.has('templates')) {
     return json({ templates: listTemplates() });
+  }
+  // subject-indexed listing — public provenance read
+  const subject = req.nextUrl.searchParams.get('subject');
+  if (subject) {
+    const records = await listAttestations(subject);
+    return json({ subject: subject.toLowerCase(), count: records.length, records });
   }
   const hash = req.nextUrl.searchParams.get('hash') ?? '';
   if (!HASH_RE.test(hash)) {
