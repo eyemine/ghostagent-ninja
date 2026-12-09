@@ -506,6 +506,7 @@ const PB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsIn
 const PB_CDN = 'https://cdn.purebpm.com/generated-music/';
 
 interface PbTrackRow {
+  id?: string;
   title?: string;
   artist?: string;
   preview_url?: string | null;
@@ -520,6 +521,29 @@ async function pbGet(path: string): Promise<PbTrackRow[]> {
     signal: AbortSignal.timeout(6000),
   });
   return res.ok ? res.json() : [];
+}
+
+// generated-music / generated-audio / mastered-tracks on the CDN are gated:
+// the bare audio_url 403s and playback needs a signed URL minted by the
+// get-track-audio-url edge function (works with the anon key; ~1h expiry).
+const PB_GATED_CDN = /^https:\/\/cdn\.purebpm\.com\/(?:generated-music|generated-audio|mastered-tracks)\//i;
+
+async function pbMintStreamUrl(trackId: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${PB_SUPA}/functions/v1/get-track-audio-url`, {
+      method: 'POST',
+      headers: {
+        apikey: PB_ANON,
+        Authorization: `Bearer ${PB_ANON}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ track_id: trackId, mode: 'stream' }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { url?: string };
+    return typeof data?.url === 'string' ? data.url : null;
+  } catch { return null; }
 }
 
 function pbTrackSrc(r: PbTrackRow): PlayerTrack | null {
@@ -557,11 +581,19 @@ export async function resolvePurebpmTracks(
     // differ and a dead column in select= fails the whole query.
     const [uploads, generated] = await Promise.all([
       pbGet(`user_uploaded_tracks?profile_id=eq.${p.id}&select=title,artist,audio_url&is_released=eq.true&audio_url=not.is.null&limit=50`),
-      pbGet(`user_generated_music?profile_id=eq.${p.id}&select=title,artist,audio_url,local_audio_path&is_released=eq.true&is_hidden_from_public=eq.false&limit=50`),
+      pbGet(`user_generated_music?profile_id=eq.${p.id}&select=id,title,artist,audio_url,local_audio_path&is_released=eq.true&is_hidden_from_public=eq.false&limit=50`),
     ]);
-    const tracks = [...uploads, ...generated]
-      .map(pbTrackSrc)
-      .filter((t): t is PlayerTrack => !!t);
+    const tracks = await Promise.all(
+      [...uploads, ...generated].map(async (r) => {
+        const t = pbTrackSrc(r);
+        // gated CDN buckets need a minted signed URL to actually play
+        if (t?.kind === 'audio' && r.id && PB_GATED_CDN.test(t.src)) {
+          const signed = await pbMintStreamUrl(r.id);
+          if (signed) return { ...t, src: signed };
+        }
+        return t;
+      }),
+    ).then((ts) => ts.filter((t): t is PlayerTrack => !!t));
     return {
       tracks,
       profileUrl: p.username_slug ? `https://www.purebpm.com/@${p.username_slug}` : undefined,
