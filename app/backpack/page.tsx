@@ -360,9 +360,9 @@ export default function BackpackPage() {
         )}
         {player.kind === 'iframe' && player.src && (
           <iframe
-            className={compact ? 'bp-embed bp-embed-xs' : 'bp-embed'}
+            className={compact ? 'bp-embed bp-embed-atom' : 'bp-embed'}
             src={player.src} title={player.title || 'player'}
-            sandbox={compact ? 'allow-scripts allow-popups' : 'allow-scripts allow-same-origin allow-popups'}
+            sandbox="allow-scripts allow-same-origin allow-popups"
             loading="lazy"
           />
         )}
@@ -563,7 +563,7 @@ export default function BackpackPage() {
               {players.own && renderPlayer('own', players.own, selected.collectionId === 'pownft')}
               {selected.collectionId === 'pownft' && players.own?.kind === 'iframe' && (
                 <div className="bp-note">
-                  generative audio by the atom — press ▶ in the player ·{' '}
+                  the atom&rsquo;s own live model — generative art + audio from its metadata ·{' '}
                   <a href={`https://www.pownft.com/atom/${selected.tokenId}`} target="_blank" rel="noreferrer">
                     full atom page ↗
                   </a>

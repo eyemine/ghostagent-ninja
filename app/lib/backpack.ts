@@ -449,7 +449,7 @@ export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
       contract: '0x9abb7bddc43fa67c76a62d8c016513827f59bE1b',
       standard: '721',
       link: 'https://www.pownft.com/atom/{id}',
-      playerUrl: 'https://www.pownft.com/atom/{id}',
+      playerUrl: 'https://www.pownftmetadata.com/l/{id}.html',
     },
   ],
   100: [],
@@ -457,8 +457,9 @@ export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
 
 /** direct player pages for a backpack's own NFT, keyed by collection id */
 export const COLLECTION_PLAYER_URL: Record<string, string> = {
-  // same-origin proxy isolating the atom's player component (app/atom/[id]/route.ts)
-  pownft: '/atom/{id}',
+  // the atom's own liveModel — self-contained HTML with generative art + audio
+  // (from the NFT's tokenURI metadata; no frame-blocking headers)
+  pownft: 'https://www.pownftmetadata.com/l/{id}.html',
 };
 
 // ---- audio/embed player resolution -----------------------------------------
@@ -607,7 +608,7 @@ export async function resolveNftPlayer(
       : { kind: 'none' };
   }
   const title = typeof meta.name === 'string' ? meta.name : undefined;
-  const candidates = [meta.animation_url, meta.audio, meta.audio_url, meta.losslessAudio]
+  const candidates = [meta.animation_url, meta.audio, meta.audio_url, meta.losslessAudio, meta.liveModel]
     .filter((v): v is string => typeof v === 'string' && v.length > 4);
   const attach = (p: NftPlayer): NftPlayer =>
     pb.tracks.length ? { ...p, tracks: pb.tracks, profileUrl: pb.profileUrl } : p;
