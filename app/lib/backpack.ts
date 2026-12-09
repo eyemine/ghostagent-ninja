@@ -550,18 +550,21 @@ export async function resolvePurebpmTracks(
     ) as { id: string; username_slug?: string }[];
     const p = prof?.[0];
     if (!p) return { tracks: [] };
+    // Own tracks only — user_tracks is a favorites/crate table (rows can be
+    // other artists' reposts), so it's included only for rows with a direct
+    // audio file, never for external_url-only entries.
     const sel = 'select=title,artist,preview_url,audio_url,external_url,local_audio_path';
-    const [crate, uploads, generated] = await Promise.all([
-      pbGet(`user_tracks?profile_id=eq.${p.id}&${sel}&is_visible=eq.true&limit=50`),
-      pbGet(`user_uploaded_tracks?profile_id=eq.${p.id}&${sel}&is_released=eq.true&limit=50`),
-      pbGet(`user_generated_music?profile_id=eq.${p.id}&${sel}&limit=50`),
+    const [uploads, generated, library] = await Promise.all([
+      pbGet(`user_uploaded_tracks?profile_id=eq.${p.id}&${sel}&is_released=eq.true&audio_url=not.is.null&limit=50`),
+      pbGet(`user_generated_music?profile_id=eq.${p.id}&${sel}&is_released=eq.true&is_hidden_from_public=eq.false&limit=50`),
+      pbGet(`user_tracks?profile_id=eq.${p.id}&${sel}&is_visible=eq.true&or=(audio_url.not.is.null,preview_url.not.is.null,local_audio_path.not.is.null)&limit=50`),
     ]);
-    const tracks = [...crate, ...uploads, ...generated]
+    const tracks = [...uploads, ...generated, ...library]
       .map(pbTrackSrc)
       .filter((t): t is PlayerTrack => !!t);
     return {
       tracks,
-      profileUrl: p.username_slug ? `https://www.purebpm.com/${p.username_slug}` : undefined,
+      profileUrl: p.username_slug ? `https://www.purebpm.com/@${p.username_slug}` : undefined,
     };
   } catch { return { tracks: [] }; }
 }

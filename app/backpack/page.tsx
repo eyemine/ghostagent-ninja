@@ -107,6 +107,7 @@ export default function BackpackPage() {
   const [players, setPlayers] = useState<Record<string, NftPlayer>>({});
   const [resolving, setResolving] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<string | null>(null);
+  const [ownReload, setOwnReload] = useState(0);
   const [nftSendKey, setNftSendKey] = useState('');
   const [nftSendTo, setNftSendTo] = useState('');
   const [nftSendAmt, setNftSendAmt] = useState('1');
@@ -551,16 +552,29 @@ export default function BackpackPage() {
 
             {/* the backpack's own soundtrack — chonk purebpm tracks / pownft atom */}
             <div className="bp-card">
-              <div className="bp-card-title">soundtrack</div>
+              <div className="bp-card-title">metadata</div>
               <div className="bp-kv">
                 <span>{selected.collectionId === 'pownft' ? 'generative atom audio' : 'this NFT’s music'}</span>
                 <span>
+                  {players.own?.kind === 'iframe' && (
+                    <button
+                      className="bp-mini"
+                      title="reload the model (its standalone player can be fragile)"
+                      onClick={() => { setPlayers((prev) => ({ ...prev })); setOwnReload((r) => r + 1); }}
+                    >
+                      ↻
+                    </button>
+                  )}
                   <button className="bp-mini" disabled={resolving === 'own'} onClick={playOwn}>
                     {resolving === 'own' ? '…' : '▶ play'}
                   </button>
                 </span>
               </div>
-              {players.own && renderPlayer('own', players.own, selected.collectionId === 'pownft')}
+              {players.own && (
+                <div key={`own:${ownReload}`}>
+                  {renderPlayer('own', players.own, selected.collectionId === 'pownft')}
+                </div>
+              )}
               {selected.collectionId === 'pownft' && players.own?.kind === 'iframe' && (
                 <div className="bp-note">
                   the atom&rsquo;s own live model — generative art + audio from its metadata ·{' '}
