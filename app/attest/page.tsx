@@ -55,6 +55,19 @@ interface AttestationRecord {
 export default function AttestPage() {
   const router = useRouter();
   const { login, authenticated, ready } = usePrivy();
+
+  // URL prefill — /attest?kind=statement&subject=<subject>&ref=<url>&content=<json>
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const k = q.get('kind');
+    if (k === 'statement' || k === 'authorship-declaration' || k === 'file-attestation') {
+      setKind(k as Kind);
+      setActiveTemplate(null);
+    }
+    if (q.get('subject')) setSubject(q.get('subject')!);
+    if (q.get('ref')) setRef(q.get('ref')!);
+    if (q.get('content')) setContent(q.get('content')!);
+  }, []);
   const { wallets } = useWallets();
   const wallet = wallets[0];
 

@@ -68,6 +68,7 @@ export const TOKEN_WATCHLIST: Record<number, TokenConfig[]> = {
     { symbol: 'WETH', address: '0x4200000000000000000000000000000000000006', decimals: 18 },
     { symbol: 'kVCM', address: '0x00fBAC94Fec8D4089d3fe979F39454F48c71A65d', decimals: 18 },
     { symbol: 'K2', address: '0x59081d974a0C635Fae3e8195F34f879B591B6519', decimals: 18 },
+    { symbol: 'AERO', address: '0x3f5bF3EdAc59d650D8fDf9657a71F2f904A3a4Ee', decimals: 18 },
   ],
   1: [
     { symbol: 'USDC', address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6 },

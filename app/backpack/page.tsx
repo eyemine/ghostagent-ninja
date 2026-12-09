@@ -47,6 +47,7 @@ import {
   type BackpackInventory,
   type HeldNft,
   type NftPlayer,
+  type PlayerTrack,
   type PowHolding,
   type TbaOperation,
 } from '../lib/backpack';
@@ -320,7 +321,33 @@ export default function BackpackPage() {
     setResolving(null);
   };
 
-  const renderPlayer = (key: string, player: NftPlayer, compact = false) => (
+  const attestTrack = async (t: PlayerTrack, subject: string) => {
+    let sha256: string | undefined, bytes: number | undefined;
+    try {
+      const r = await fetch(`/api/attest/hash?url=${encodeURIComponent(t.src)}`);
+      if (r.ok) {
+        const d = await r.json() as { sha256?: string; bytes?: number };
+        sha256 = d.sha256; bytes = d.bytes;
+      }
+    } catch { /* attestation still works — hash just omitted */ }
+    const content = {
+      type: 'music-authorship',
+      title: t.title ?? null,
+      artist: t.artist ?? null,
+      audio: { url: t.src, ...(sha256 ? { sha256, bytes } : {}) },
+      source: 'purebpm',
+      statement: 'The subject NFT is the credited author and IP holder of this recording.',
+    };
+    const q = new URLSearchParams({
+      kind: 'statement',
+      subject,
+      ref: t.src,
+      content: JSON.stringify(content),
+    });
+    window.open(`/attest?${q.toString()}`, '_blank');
+  };
+
+  const renderPlayer = (key: string, player: NftPlayer, compact = false, attestSubject?: string) => (
     player.tracks?.length ? (
       <div className="bp-tracks">
         {player.tracks.map((t, i) => {
@@ -335,6 +362,15 @@ export default function BackpackPage() {
                 <span className="bp-tracktitle">
                   {t.title || `track ${i + 1}`}{t.artist ? ` — ${t.artist}` : ''}
                 </span>
+                {attestSubject && (
+                  <button
+                    className="bp-mini"
+                    title="sign an authorship/IP declaration for this track"
+                    onClick={() => attestTrack(t, attestSubject)}
+                  >
+                    attest
+                  </button>
+                )}
               </div>
               {active && t.kind === 'audio' && (
                 <audio className="bp-audio" controls autoPlay src={t.src} />
@@ -572,7 +608,10 @@ export default function BackpackPage() {
               </div>
               {players.own && (
                 <div key={`own:${ownReload}`}>
-                  {renderPlayer('own', players.own, selected.collectionId === 'pownft')}
+                  {renderPlayer(
+                    'own', players.own, selected.collectionId === 'pownft',
+                    `eip155:${selected.chainId}/erc721:${selected.contract.toLowerCase()}:${selected.tokenId}`,
+                  )}
                 </div>
               )}
               {selected.collectionId === 'pownft' && players.own?.kind === 'iframe' && (
@@ -601,6 +640,21 @@ export default function BackpackPage() {
                   <div className="bp-kv">
                     <span>deployed</span>
                     <span>{inventory.deployed ? 'yes' : 'not yet — counterfactual'}</span>
+                  </div>
+                  <div className="bp-kv">
+                    <span>assets accrued</span>
+                    <span>
+                      <span className="mono">
+                        {formatEther(inventory.nativeBalance)}{' '}
+                        {VIEM_CHAINS[selected.chainId]?.nativeCurrency?.symbol ?? 'ETH'}
+                      </span>
+                      {tokensWithBalance.length > 0 && (
+                        <span className="muted">
+                          {' '}
+                          · +{tokensWithBalance.length} token{tokensWithBalance.length > 1 ? 's' : ''}
+                        </span>
+                      )}
+                    </span>
                   </div>
                   {inventory.deployed && (
                     <>
