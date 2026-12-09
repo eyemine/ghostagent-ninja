@@ -553,11 +553,11 @@ export async function resolvePurebpmTracks(
     if (!p) return { tracks: [] };
     // Own tracks only — user_tracks is a favorites/crate table (its rows can
     // carry mirrored audio files for tracks the profile does NOT own), so the
-    // only sources are the two release tables.
-    const sel = 'select=title,artist,preview_url,audio_url,external_url,local_audio_path';
+    // only sources are the two release tables. Per-table selects: the schemas
+    // differ and a dead column in select= fails the whole query.
     const [uploads, generated] = await Promise.all([
-      pbGet(`user_uploaded_tracks?profile_id=eq.${p.id}&${sel}&is_released=eq.true&audio_url=not.is.null&limit=50`),
-      pbGet(`user_generated_music?profile_id=eq.${p.id}&${sel}&is_released=eq.true&is_hidden_from_public=eq.false&limit=50`),
+      pbGet(`user_uploaded_tracks?profile_id=eq.${p.id}&select=title,artist,audio_url&is_released=eq.true&audio_url=not.is.null&limit=50`),
+      pbGet(`user_generated_music?profile_id=eq.${p.id}&select=title,artist,audio_url,local_audio_path&is_released=eq.true&is_hidden_from_public=eq.false&limit=50`),
     ]);
     const tracks = [...uploads, ...generated]
       .map(pbTrackSrc)
