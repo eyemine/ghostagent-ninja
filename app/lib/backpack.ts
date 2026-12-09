@@ -457,7 +457,8 @@ export const NFT_WATCHLIST: Record<number, NftWatchEntry[]> = {
 
 /** direct player pages for a backpack's own NFT, keyed by collection id */
 export const COLLECTION_PLAYER_URL: Record<string, string> = {
-  pownft: 'https://www.pownft.com/atom/{id}',
+  // same-origin proxy isolating the atom's player component (app/atom/[id]/route.ts)
+  pownft: '/atom/{id}',
 };
 
 // ---- audio/embed player resolution -----------------------------------------
