@@ -8020,6 +8020,57 @@ Mint a BYO NFT on nftmail.box to claim this tier.
           return corsify(Response.json({ status: 'ok', trayId: mintRecordKey, minted, mintCount: prevCount + 1 }), request);
         }
 
+        // ensureMintedDoc: a minted NFT makes its tray doc permanent. Runs
+        // independent of markTrayMinted — for when the mint-record POST never
+        // arrived (mobile wallet killed the tab after broadcast) or the
+        // received doc decayed first so markTrayMinted could only 404. The
+        // caller proves the mint via indexer/chain before calling; this just
+        // persists what still exists and writes the mint record. Idempotent.
+        if (email.action === 'ensureMintedDoc') {
+          const secret = (email as any).secret || request.headers.get('x-webhook-secret') || '';
+          if (!secret || secret !== env.WEBHOOK_SECRET) {
+            return corsify(Response.json({ error: 'Unauthorized' }, { status: 401 }), request);
+          }
+          const trayId = ((email as any).trayId || '').trim();
+          const local = ((email as any).local || '').toLowerCase().trim();
+          if (!trayId) {
+            return corsify(Response.json({ error: 'Missing trayId' }, { status: 400 }), request);
+          }
+          // One marker key per tray so repeat calls (fired on every metadata
+          // view of a minted token) cost a single read.
+          const ensKey = `tray-ensured:${trayId}`;
+          if (await env.INBOX_KV.get(ensKey)) {
+            return corsify(Response.json({ status: 'ok', trayId, docPersisted: true, mintRecord: 'existed' }), request);
+          }
+          const docRaw = await env.INBOX_KV.get(`tray:${trayId}`);
+          if (docRaw) await env.INBOX_KV.put(`tray:${trayId}`, docRaw);
+          if (local) {
+            const outRaw = await env.INBOX_KV.get(`tray-out:${local}:${trayId}`);
+            if (outRaw) await env.INBOX_KV.put(`tray-out:${local}:${trayId}`, outRaw);
+          }
+          const mintKey = `tray-mint:base:${trayId}`;
+          const existing = await env.INBOX_KV.get(mintKey);
+          if (!existing) {
+            await env.INBOX_KV.put(mintKey, JSON.stringify({
+              mintedAt: Number((email as any).mintedAt) || Date.now(),
+              baseTx: (email as any).txHash || null,
+              baseTokenId: (email as any).tokenId ?? null,
+              ipfsCid: null,
+              arweaveUri: null,
+              minterLocal: local || undefined,
+              hops: 0,
+              communitiesBridged: 1,
+              collections: [],
+              participants: 0,
+              // Written by the ensure path, not markTrayMinted — trait fields
+              // are unknown because the source doc was already gone.
+              recordedLate: true,
+            }));
+          }
+          await env.INBOX_KV.put(ensKey, '1');
+          return corsify(Response.json({ status: 'ok', trayId, docPersisted: !!docRaw, mintRecord: existing ? 'existed' : 'written' }), request);
+        }
+
         // --- Maintenance: patch minterLocal into an existing mint record ---
         // --- Arweave mirror pointers -----------------------------------------
         // setTrayArweave: records the ar:// txIds of a fax's Arweave backup so a
