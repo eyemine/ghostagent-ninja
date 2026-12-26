@@ -118,7 +118,12 @@ ERC-8048 MetadataRegistry) is self-hosted on `46.225.158.75` alongside the nftfa
 
 - Source: `/opt/ghostagent-indexer` on the box (copy of `indexer/` in this repo — rsync after changes, then `docker restart ghostagent-envio-indexer`)
 - Containers: `ghostagent-envio-indexer` (node:22-bookworm, host network) + `ghostagent-envio-hasura` (port 8082); data in shared `envio-postgres`, schema `ghostagent`
-- Started with plain `npx envio start` — **never `-r`**: that flag wipes and resyncs from scratch on every container restart (the nftfax container has this flaw)
+- Started with plain `npx envio start` — **never `-r`**: that flag wipes and resyncs from scratch on every container restart
 - Public endpoint: `https://nftfax.app/ghostindex/v1/graphql` (nginx path-prefix on the nftfax.app vhost, behind Cloudflare). Hasura admin secret in `/root/.ghostagent-hasura-secret` on the box
-- Both indexers share one HyperSync free-tier token (15 req/min). Tail-polling retries are normal; if nftfax realtime lags badly, generate a second token at envio.dev/app/api-tokens
+- **No HyperSync token needed (since 2026-12-26):** both indexers read plain RPC now (`rpc:` with `for: sync`/`realtime` in config.yaml — `for: sync` makes RPC replace HyperSync entirely). Free HyperSync tokens expire 14 days after creation and each org only gets 5 lifetime — do NOT go back to HyperSync without a paid plan. Endpoints: Gnosis `rpc.gnosischain.com` (+ `gnosis-rpc.publicnode.com` fallback), Base `base-rpc.publicnode.com` (+ `base.drpc.org` fallback). `mainnet.base.org` rate-limits `eth_getLogs` hard — don't use it as a source.
+- **Required env vars when (re)creating containers** (dropping them breaks resume in confusing ways): ghostagent needs `ENVIO_PG_SCHEMA=ghostagent` (else it reads the nftfax indexer's state in `public` and fails with bogus "name incompatible" errors) and `ENVIO_INDEXER_PORT=9899` (nftfax holds the default 9898 on host networking). No `ENVIO_API_TOKEN`.
+- Recreate commands (bind mounts pick up config edits on `docker restart`; env changes need recreate):
+  - `docker run -d --name ghostagent-envio-indexer --network host --restart unless-stopped -e ENVIO_PG_SCHEMA=ghostagent -e ENVIO_INDEXER_PORT=9899 -v /opt/ghostagent-indexer:/app -w /app node:22-bookworm bash -c "npx envio start"`
+  - `docker run -d --name envio-indexer --network host --restart unless-stopped -v /opt/nftfax-indexer:/app -w /app node:22-bookworm bash -c "npx envio start"`
+- envio version: **3.0.2** on both (3.9.0 has a redesigned internal `envio_addresses` table — upgrading against existing 3.0.2 data fails on resume; if ever upgrading, budget for a full resync)
 - The hosted envio.dev deployment (`eyemine/ghostagent-indexer`) is redundant now — safe to let expire

@@ -10,6 +10,14 @@ field_selection:
 chains:
   - id: 100  # Gnosis Chain mainnet
     start_block: 32000000
+    # Plain RPC data source — replaces HyperSync (token expired Dec 22).
+    rpc:
+      - url: https://rpc.gnosischain.com
+        for: sync
+      - url: https://gnosis-rpc.publicnode.com
+        for: fallback
+      - url: https://rpc.gnosischain.com
+        for: realtime
     contracts:
 
       # ── ERC-8004 Identity Registry ──────────────────────────────────────────
