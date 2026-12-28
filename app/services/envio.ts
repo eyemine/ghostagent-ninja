@@ -91,11 +91,11 @@ export async function getAgentBySafe(safe: string): Promise<{
       GhostAgent(where: { safe: { _eq: $safe } }, limit: 1) {
         id name owner tba safe principal registeredAt txHash
       }
-      SubnameMint(where: { id: { _ilike: $safePat } }, limit: 1) {
+      SubnameMint(where: { _or: [{ owner: { _eq: $safe } }, { tba: { _eq: $safe } }] }, limit: 1) {
         id registrar tokenId owner tba mintedAt
       }
     }
-  `, { safe: safeId, safePat: `%${safeId}%` });
+  `, { safe: safeId });
 
   if (!data) return null;
 
@@ -160,7 +160,7 @@ function normalizeHexAddress(value: string | null | undefined): `0x${string}` | 
 }
 
 const GET_SIDECAR_METADATA_QUERY = `
-  query GetSidecarMetadata($tokenIds: [BigInt!]) {
+  query GetSidecarMetadata($tokenIds: [numeric!]) {
     Metadata(where: { tokenId: { _in: $tokenIds } }) {
       tokenId
       key
