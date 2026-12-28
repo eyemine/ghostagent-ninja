@@ -8,10 +8,10 @@ AI coding agents (Cascade, Codex, Copilot, etc.) working in this repo should fol
 
 - **Framework:** Next.js 14 (App Router), TypeScript, TailwindCSS
 - **Smart contracts:** Foundry (Solidity), deployed on Gnosis mainnet + Base
-- **Worker:** Cloudflare Workers (KV store for agent profiles, beacons, handshakes)
+- **Worker:** Bun worker on the Hetzner box (SQLite KV for agent profiles, beacons, handshakes)
 - **IPFS:** Lighthouse.storage for genome metadata, agent cards, attestations
 - **Auth:** Privy (wallet connect), Gnosis Safe (multi-sig treasury)
-- **Deploy:** Netlify (main app), Cloudflare Workers (worker)
+- **Deploy:** Netlify (main app), Hetzner systemd `nftmail-bun-worker.service` (worker)
 
 ## Architecture
 
@@ -51,7 +51,11 @@ script/          — Foundry deploy scripts
 - Deployed 2026-11-17 at mainnet-identical addresses — see `docs/TBA_GOVERNOR_SPEC.md`.
 - Deprecated impls (do NOT use): `0x55266d75d1A14894141022060384218151591515` (typo, no code), `0x878E703A93b6e0aaD92f9907332c68fb09765697` (359B stub, cannot sign/execute)
 
-## Worker (Cloudflare)
+## Worker (Bun on Hetzner)
+
+Live code is `/opt/ghostagent/bun-worker/index.ts` on `46.225.158.75` — NOT its `src/` folder, and it has drifted from
+`workers/nftmail-email-worker/src/index.ts`, so port changes by hand and `systemctl restart nftmail-bun-worker`.
+The old Cloudflare deployment is pending retirement; its KV is stale.
 
 URL: `https://worker.nftmail.box`
 
@@ -110,6 +114,12 @@ High-priority tasks:
 - ~~Add victor TBA `0x56e71aa4bddfdfae7805de8f0a1f68c34748efbb` as signer on victor Safe~~ — that TBA is bound to the typo impl (no code); create a NEW TBA via canonical `0x55266d75D1a1…` proxy + `initialize(0x41C8f394…)` instead (see `docs/TBA_GOVERNOR_SPEC.md`)
 - Auth guard on `setAgentProfile` worker action (verify Safe ownership)
 - Swarm demo data for Swarm Verifier
+
+## Box monitor
+
+`scripts/ops/nftfax-watch.py` runs every 10 min from root's crontab (installed at `/opt/ops/`, log
+`/var/log/nftfax-watch.log`): flags either indexer more than ~30 min behind head, and records any on-chain mint the
+browser failed to report. Set `HEALTHCHECK_URL` in `/opt/ops/watch.env` to get alerted.
 
 ## Self-hosted ghostagent indexer (Hetzner box, added 2026-12-03)
 
