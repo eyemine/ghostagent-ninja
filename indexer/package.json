@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "type": "module",
   "dependencies": {
-    "envio": "^3.0.0"
+    "envio": "3.21.0"
   }
 }

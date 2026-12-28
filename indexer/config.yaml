@@ -25,7 +25,7 @@ chains:
         address: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
         handler: src/handlers/IdentityRegistry.ts
         events:
-          - event: "AgentRegistered(uint256 indexed agentId, address indexed owner, string agentURI)"
+          - event: "Registered(uint256 indexed agentId, string agentURI, address indexed owner)"
 
       # ── GhostRegistry v2 (BYO governor mapping) ─────────────────────────────
       - name: GhostRegistry
