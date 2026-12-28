@@ -1,6 +1,7 @@
 name = "nftmail-email-worker"
 main = "src/index.ts"
 compatibility_date = "2026-02-15"
+workers_dev = false
 
 [vars]
 BACKEND = "KV"
@@ -27,4 +28,4 @@ database_id  = "1884d3c5-c8bc-4507-9514-9e00d3a80918"
 # 0 9 * * 1   → weekly agent report (Monday 09:00 UTC)
 # 0 2 * * *   → daily 0G archive sweep for all PUPA+ agents (02:00 UTC)
 [triggers]
-crons = ["*/5 * * * *", "0 9 * * 1", "0 2 * * *"]
+crons = ["0 9 * * 1"]
