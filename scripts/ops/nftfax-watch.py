@@ -4,12 +4,14 @@
 1. Indexer stall check: each indexer's processed block vs the chain head.
 2. Mint reconcile: every on-chain FaxMinted gets a worker mint record and a
    non-expiring tray doc, even when the browser never reported the mint.
+3. Backup check: mints older than 3h need Arweave and Filebase copies.
 
 Exit 1 on any problem. If HEALTHCHECK_URL is set in /opt/ops/watch.env, pings
 it on success and <url>/fail otherwise.
 """
 import json
 import sqlite3
+import time
 import urllib.request
 
 WORKER = "http://localhost:8787"
@@ -29,6 +31,14 @@ def read_env(path):
                 (k, v.strip().strip('"'))
                 for k, v in (line.split("=", 1) for line in f if "=" in line and not line.startswith("#"))
             )
+    except FileNotFoundError:
+        return {}
+
+
+def read_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
     except FileNotFoundError:
         return {}
 
@@ -72,8 +82,14 @@ def reconcile_mints():
     recorded = {str(r.get("baseTokenId")) for r in records.values()}
     mints = graphql(8090, "{ NFTFaxCollectibleV2_FaxMinted { mintedTokenId trayId transactionHash blockTimestamp } }")
     problems = []
+    backed_up = read_json("/opt/ops/filebase-state.json")
     for m in mints["NFTFaxCollectibleV2_FaxMinted"]:
         token, tray = m["mintedTokenId"], m["trayId"]
+        if time.time() - int(m["blockTimestamp"]) > 3 * 3600:
+            if not json.loads(kv.get(f"tray-arweave:{tray}", "{}")).get("arweaveImageUri") and int(token) > 76:
+                problems.append(f"mint #{token} has no complete Arweave copy")
+            if token not in backed_up:
+                problems.append(f"mint #{token} is not backed up to Filebase")
         try:
             # Early mints were recorded under the forwarded hop, without a token id.
             fwd = json.loads(kv.get(f"tray-fwd:{tray}", "{}")).get("forwardedTrayId")
