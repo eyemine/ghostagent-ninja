@@ -8071,6 +8071,32 @@ Mint a BYO NFT on nftmail.box to claim this tier.
           return corsify(Response.json({ status: 'ok', trayId, docPersisted: !!docRaw, mintRecord: existing ? 'existed' : 'written' }), request);
         }
 
+        // getCorpseNumber: a chain ("exquisite corpse") is numbered once, by its
+        // root tray, in the order chains are first minted.
+        if (email.action === 'getCorpseNumber') {
+          const secret = (email as any).secret || request.headers.get('x-webhook-secret') || '';
+          if (!secret || secret !== env.WEBHOOK_SECRET) {
+            return corsify(Response.json({ error: 'Unauthorized' }, { status: 401 }), request);
+          }
+          const root = ((email as any).root || '').trim();
+          if (!root) {
+            return corsify(Response.json({ error: 'Missing root' }, { status: 400 }), request);
+          }
+          // Serialised so two new chains can never be given the same number.
+          const g = globalThis as { corpseQueue?: Promise<unknown> };
+          const run = (g.corpseQueue ?? Promise.resolve()).catch(() => {}).then(async () => {
+            let n = Number(await env.INBOX_KV.get(`fax-corpse:${root}`)) || 0;
+            if (!n && (email as any).assign) {
+              n = (Number(await env.INBOX_KV.get('fax-corpse-count')) || 0) + 1;
+              await env.INBOX_KV.put('fax-corpse-count', String(n));
+              await env.INBOX_KV.put(`fax-corpse:${root}`, String(n));
+            }
+            return n || null;
+          });
+          g.corpseQueue = run;
+          return corsify(Response.json({ status: 'ok', root, number: await run }), request);
+        }
+
         // --- Maintenance: patch minterLocal into an existing mint record ---
         // --- Arweave mirror pointers -----------------------------------------
         // setTrayArweave: records the ar:// txIds of a fax's Arweave backup so a
