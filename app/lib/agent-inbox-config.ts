@@ -1,7 +1,7 @@
 // Agent Inbox Configuration - KV-backed settings for PREMIUM tier
 // Stores: forward-only toggle, backup preferences, etc.
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET;
 
 export interface InboxConfig {

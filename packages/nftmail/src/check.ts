@@ -18,7 +18,7 @@ export default async function checkCommand(name: string, options: { domain: stri
   const spinner = ora('Fetching inbox...').start();
 
   try {
-    const workerUrl = process.env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+    const workerUrl = process.env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
     
     // Fetch inbox via worker
     const response = await axios.post(workerUrl, {

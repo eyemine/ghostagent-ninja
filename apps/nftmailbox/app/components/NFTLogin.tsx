@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { usePrivy, useWallets } from '@privy-io/react-auth';
 import Link from 'next/link';
 
-const WORKER_URL = 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = 'https://worker.nftmail.box';
 
 interface NftRow {
   type: 'ens' | 'collection';

@@ -30,7 +30,7 @@ const env = Object.fromEntries(
 const PRIVATE_KEY           = env.PRIVATE_KEY           || process.env.PRIVATE_KEY;
 const RESPONDER_PRIVATE_KEY = env.RESPONDER_PRIVATE_KEY  || process.env.RESPONDER_PRIVATE_KEY;
 const APP_URL = env.NEXT_PUBLIC_APP_URL || 'https://ghostagent.ninja';
-const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 
 // ERC-8004 Reputation Registry on Base Sepolia (hackathon chain)
 // Source: https://github.com/erc-8004/erc-8004-contracts

@@ -51,7 +51,7 @@ export class MoltProcessor {
     this.provider = new ethers.JsonRpcProvider('https://rpc.gnosischain.com');
     this.moltFactoryAddress = process.env.MOLT_FACTORY_ADDRESS || '0x5556667778889990001112223334445556667777';
     this.marketplaceAddress = process.env.MARKETPLACE_ADDRESS || '0x999888777666555444333222111000999888777';
-    this.workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+    this.workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
   }
 
   /**

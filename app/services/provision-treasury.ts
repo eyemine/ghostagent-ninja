@@ -55,7 +55,7 @@ const IMPL_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d3
 
 const WORKER_URL =
   process.env.NFTMAIL_WORKER_URL ||
-  'https://nftmail-email-worker.richard-159.workers.dev';
+  'https://worker.nftmail.box';
 
 // ─── ABIs ─────────────────────────────────────────────────────────────────────
 

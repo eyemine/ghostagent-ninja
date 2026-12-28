@@ -1,4 +1,4 @@
-const WORKER_URL = 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = 'https://worker.nftmail.box';
 const WORKER_SECRET = process.env.WORKER_SECRET || '';
 
 // Canonical TLDs known from source of truth (memory / registrar records)

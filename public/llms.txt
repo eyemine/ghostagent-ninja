@@ -5,7 +5,7 @@
 URL: https://ghostagent.ninja/nftmail
 
 Trial registration API:
-POST https://nftmail-email-worker.richard-159.workers.dev
+POST https://worker.nftmail.box
 Content-Type: application/json
 Body: {"action":"registerTrial","name":"<agentname_>"}
 

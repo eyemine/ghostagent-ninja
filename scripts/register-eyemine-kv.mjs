@@ -11,7 +11,7 @@ const env = Object.fromEntries(
     .map(l => { const i = l.indexOf('='); return [l.slice(0,i).trim(), l.slice(i+1).trim()]; })
 );
 
-const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 const SAFE = '0xb7e493e3d226f8fE722CC9916fF164B793af13F4';
 const NOW = Date.now();
 const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;

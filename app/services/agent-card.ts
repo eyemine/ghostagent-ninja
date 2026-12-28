@@ -26,7 +26,7 @@ export type AgentCardVersion = '1.0' | '1.0-ghost';
 /** Routing info for cloud-hosted (Molt Path) agents */
 export interface CloudEndpoint {
   type:     'cloud';
-  inboxUrl: string;   // e.g. "https://nftmail-email-worker.richard-159.workers.dev"
+  inboxUrl: string;   // e.g. "https://worker.nftmail.box"
   channel:  'nftmail' | 'xmtp' | 'A2A-RPC';
 }
 
@@ -118,7 +118,7 @@ export function buildMoltPathCard(params: {
     architecture: params.swarmId ? 'Swarm' : 'Single',
     endpoint: {
       type:     'cloud',
-      inboxUrl: `https://nftmail-email-worker.richard-159.workers.dev`,
+      inboxUrl: `https://worker.nftmail.box`,
       channel:  'nftmail',
     },
     agentId:      params.agentId,

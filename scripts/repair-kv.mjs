@@ -1,4 +1,4 @@
-const W = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const W = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 const S = process.env.WORKER_SECRET || '';
 if (!S) { console.error('WORKER_SECRET missing'); process.exit(1); }
 const dry = process.argv.includes('--dry-run');

@@ -23,7 +23,7 @@ import {
   type EncryptedEnvelope,
 } from '../lib/ecies-browser';
 
-const WORKER_URL = 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = 'https://worker.nftmail.box';
 
 export interface DecryptedMessage {
   id: string;

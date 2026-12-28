@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const WORKER_URL = process.env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 
 async function sendWelcomeEmail(claimedEmail: string, keyType: string): Promise<void> {
   const mailgunApiKey = process.env.MAILGUN_API_KEY;

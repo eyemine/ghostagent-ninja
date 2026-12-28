@@ -10,7 +10,7 @@ import type { TokenSidecarState } from '../../types/indexer';
 
 const REGISTRY = process.env.NEXT_PUBLIC_ERC8048_REGISTRY ?? '0x0106341056a8790f4b924c380ed5B81B2a062bCE';
 const ALCHEMY_KEY = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY ?? '';
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL ?? 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL ?? 'https://worker.nftmail.box';
 
 // ── Verified legacy NFT collections eligible for ERC-8048 sidecars ──────────
 const VERIFIED_COLLECTIONS: Record<string, {

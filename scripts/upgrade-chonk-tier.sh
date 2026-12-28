@@ -1,7 +1,7 @@
 #!/bin/bash
 # Upgrade Chonk agents to lite tier (Pro display)
 
-WORKER_URL="https://nftmail-email-worker.richard-159.workers.dev"
+WORKER_URL="https://worker.nftmail.box"
 
 echo "Enter WEBHOOK_SECRET:"
 read -s WEBHOOK_SECRET

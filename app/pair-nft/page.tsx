@@ -235,7 +235,7 @@ async function fetchMooncatImage(tokenId: string): Promise<{ name: string; image
 // Check agent's current tier to determine correct fee
 async function getAgentTier(agentName: string): Promise<{ tier: keyof typeof TIER_FEES; fee: number }> {
   try {
-    const res = await fetch('https://nftmail-email-worker.richard-159.workers.dev', {
+    const res = await fetch('https://worker.nftmail.box', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'getAcctTier', localPart: agentName, tld: '' }),

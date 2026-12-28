@@ -59,7 +59,7 @@ interface InboxMessage {
 type Tab = 'inbox' | 'sentbox' | 'compose' | 'killswitch';
 type ViewMode = 'text' | 'html' | 'headers' | 'source';
 
-const WORKER_URL = 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = 'https://worker.nftmail.box';
 
 export default function DashboardPage() {
   const { authenticated, login, logout, ready, user } = usePrivy();

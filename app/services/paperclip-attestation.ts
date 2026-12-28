@@ -10,7 +10,7 @@
 import { GNOSIS_ADDRESSES, GNOSIS_CHAIN_ID } from './erc8004-registration';
 
 export const PAPERCLIP_WORKER_URL =
-  process.env.NFTMAIL_WORKER_URL ?? 'https://nftmail-email-worker.richard-159.workers.dev';
+  process.env.NFTMAIL_WORKER_URL ?? 'https://worker.nftmail.box';
 
 export const NOTA_BASE_URL = 'https://notapaperclip.red';
 

@@ -2,7 +2,7 @@
 /// Queries the Cloudflare Worker KV (listAgents) which is the source of truth
 /// On-chain registrars have ABI mismatches on deployed contracts; KV is reliable
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 
 const TLD_LIST = ['molt.gno', 'nftmail.gno', 'openclaw.gno', 'picoclaw.gno', 'vault.gno', 'agent.gno'] as const;
 

@@ -9,7 +9,7 @@ import { TradeIntentPanel } from '../../../components/TradeIntentPanel';
 import SwarmConsensus from '../../../components/SwarmConsensus';
 import { GhostHandshakePanel } from '../../../components/GhostHandshakePanel';
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL ?? 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL ?? 'https://worker.nftmail.box';
 
 const PANEL_ICONS = {
   identity: 'https://moccasin-useful-vole-840.mypinata.cloud/ipfs/bafkreibxrtske55ycsfk5pex4htm6b5owyvnd5chxx5mllk2a7tcrtdnyq',

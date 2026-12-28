@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     const agentEmail = `${slug}_@nftmail.box`;
     const beaconLabel = slug.replace(/\./g, '-');
 
-    const workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+    const workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
     const webhookSecret = process.env.WEBHOOK_SECRET;
     const WORKER_SECRET = process.env.WORKER_SECRET || process.env.WEBHOOK_SECRET || '';
 

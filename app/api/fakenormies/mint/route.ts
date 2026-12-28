@@ -242,7 +242,7 @@ export async function POST(req: NextRequest) {
     sendWelcomeEmail(humanEmail, slug, tokenId, agentEmail).catch(() => {});
 
     // Register inbox in KV (non-fatal)
-    const workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+    const workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
     const webhookSecret = process.env.WEBHOOK_SECRET;
     const WORKER_SECRET = process.env.WORKER_SECRET || process.env.WEBHOOK_SECRET || '';
     if (webhookSecret) {

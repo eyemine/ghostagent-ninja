@@ -22,7 +22,7 @@ try {
 
 const FAKENORMIES_ADDRESS = '0x1d6b9e2af40322d2311ff0df66dade4490ac4c29';
 const GNOSIS_RPC = 'https://rpc.gnosischain.com';
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 const WORKER_SECRET = process.env.WORKER_SECRET || '';
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 

@@ -193,7 +193,7 @@ interface ResolveResult {
   };
 }
 
-const WORKER_URL = 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = 'https://worker.nftmail.box';
 
 export default function InboxPage() {
   const params = useParams();
@@ -1516,7 +1516,7 @@ export default function InboxPage() {
                         <code className="text-[8px] font-mono text-[var(--muted)] break-all">{dm.contentHash?.slice(0, 24)}...</code>
                         <button
                           onClick={async () => {
-                            await fetch('https://nftmail-email-worker.richard-159.workers.dev', {
+                            await fetch('https://worker.nftmail.box', {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({ action: 'deleteMessage', localPart: agentName, messageId: dm.id }),

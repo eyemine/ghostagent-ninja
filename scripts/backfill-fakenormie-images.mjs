@@ -6,7 +6,7 @@
  * and writes it to KV so the dashboard shows the correct image.
  */
 
-const WORKER_URL    = 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL    = 'https://worker.nftmail.box';
 const WORKER_SECRET = process.env.WORKER_SECRET || '';
 const GNO_RPC       = 'https://rpc.gnosischain.com';
 

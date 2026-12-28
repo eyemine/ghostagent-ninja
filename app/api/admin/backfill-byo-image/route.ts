@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchNftImageOnChain } from '../../../utils/nft-image';
 
-const WORKER_URL = process.env.NFTMAIL_WORKER_URL ?? 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NFTMAIL_WORKER_URL ?? 'https://worker.nftmail.box';
 const WEBHOOK_SECRET = process.env.NFTMAIL_WEBHOOK_SECRET ?? process.env.WEBHOOK_SECRET ?? '';
 
 const NFT_CONTRACTS: Record<string, { contract: string; chain: 'base' | 'mainnet' }> = {

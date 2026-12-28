@@ -49,7 +49,7 @@ const env = Object.fromEntries(
 );
 
 const PRIVATE_KEY = env.PRIVATE_KEY || process.env.PRIVATE_KEY;
-const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 const APP_URL = env.NEXT_PUBLIC_APP_URL || 'https://ghostagent.ninja';
 
 // ERC-8004 Identity Registry addresses

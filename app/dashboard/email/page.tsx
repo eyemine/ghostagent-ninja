@@ -10,7 +10,7 @@ const EmailCompose = dynamic(() => import('../../components/EmailCompose'), { ss
 const EmailInbox = dynamic(() => import('../../components/EmailInbox'), { ssr: false });
 const SentBox = dynamic(() => import('../../components/SentBox'), { ssr: false });
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 
 type Tab = 'compose' | 'inbox' | 'sent';
 

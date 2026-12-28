@@ -34,7 +34,7 @@ export class BrainAdder {
   constructor() {
     this.provider = new ethers.JsonRpcProvider('https://rpc.gnosischain.com');
     this.brainFactoryAddress = process.env.BRAIN_FACTORY_ADDRESS || '0x9876543210987654321098765432109876543210';
-    this.workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+    this.workerUrl = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
   }
 
   /**

@@ -45,7 +45,7 @@ export default async function createCommand(name: string, options: { domain: str
     // Create trial account via worker
     const createSpinner = ora('Registering trial account...').start();
     
-    const workerUrl = process.env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+    const workerUrl = process.env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
     const claimCode = generateClaimCode();
     
     const response = await axios.post(workerUrl, {

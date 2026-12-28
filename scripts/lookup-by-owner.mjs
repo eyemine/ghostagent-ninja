@@ -10,7 +10,7 @@ const env = Object.fromEntries(
     .map(l => { const i = l.indexOf('='); return [l.slice(0,i).trim(), l.slice(i+1).trim()]; })
 );
 
-const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 const TARGET = '0x718bbf2fee40bab9d5c6622bee209d0c071ac13f';
 
 async function post(body) {

@@ -48,7 +48,7 @@ interface Props {
 
 // ─── Fetchers ─────────────────────────────────────────────────────────────────
 
-const WORKER_URL = 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = 'https://worker.nftmail.box';
 const APP_URL    = 'https://ghostagent.ninja';
 
 async function fetchAgentCard(): Promise<AgentCardData> {

@@ -33,7 +33,7 @@ export async function GET() {
         protocolVersion: '1.0',
       },
       {
-        url: 'https://nftmail-email-worker.richard-159.workers.dev',
+        url: 'https://worker.nftmail.box',
         protocolBinding: 'HTTP+JSON',
         protocolVersion: '1.0',
       },

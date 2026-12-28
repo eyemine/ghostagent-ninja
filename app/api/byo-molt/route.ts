@@ -32,7 +32,7 @@ import { findRecentKeyMint, gnosisKeyClient, KEY_REGISTRARS } from '../../servic
 import { verifySafeKeyExecution } from '../../services/safe-key';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ghostagent.ninja';
-const NFTMAIL_WORKER_URL = process.env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const NFTMAIL_WORKER_URL = process.env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 const WORKER_SECRET = process.env.WORKER_SECRET ?? '';
 
 const ALCHEMY_KEY = process.env.ALCHEMY_API_KEY ?? '';

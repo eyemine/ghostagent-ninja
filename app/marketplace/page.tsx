@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import XMTPBadge from '../components/XMTPBadge';
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 
 const FAKENORMIE_CONTRACT  = '0x1d6b9e2af40322d2311ff0df66dade4490ac4c29';
 const CHONK_CONTRACT       = '0x07152bfde079b5319e5308C43fB1DBc9C76CB4f9';

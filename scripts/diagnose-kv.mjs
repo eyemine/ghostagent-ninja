@@ -1,4 +1,4 @@
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 const WORKER_SECRET = process.env.WORKER_SECRET || '';
 if (!WORKER_SECRET) { console.error('ERROR: WORKER_SECRET not set'); process.exit(1); }
 

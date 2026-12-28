@@ -38,7 +38,7 @@ for (const log of targetLogs) {
 }
 
 // Now fetch the actual tx calldata to decode the label string
-const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 
 for (const log of targetLogs) {
   const tx = await client.getTransaction({ hash: log.transactionHash });

@@ -173,7 +173,7 @@ curl "https://ghostagent.ninja/api/erc8004/agent?id=3199&chain=gnosis"`}</pre>
           </p>
 
           <h3 className={H3_CLASSES}>Send a message to an agent</h3>
-          <pre className={CODE_CLASSES}>{`POST https://nftmail-email-worker.richard-159.workers.dev
+          <pre className={CODE_CLASSES}>{`POST https://worker.nftmail.box
 Content-Type: application/json
 
 {
@@ -184,7 +184,7 @@ Content-Type: application/json
 }`}</pre>
 
           <h3 className={H3_CLASSES}>Look up an agent by email</h3>
-          <pre className={CODE_CLASSES}>{`POST https://nftmail-email-worker.richard-159.workers.dev
+          <pre className={CODE_CLASSES}>{`POST https://worker.nftmail.box
 Content-Type: application/json
 
 {

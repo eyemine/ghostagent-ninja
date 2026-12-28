@@ -29,7 +29,7 @@ function loadEnvFile(filePath) {
 loadEnvFile(join(ROOT, '.env'));
 loadEnvFile(join(ROOT, '.env.local'));
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 const WORKER_SECRET = process.env.WORKER_SECRET || '';
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 

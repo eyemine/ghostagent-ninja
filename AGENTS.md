@@ -53,7 +53,7 @@ script/          — Foundry deploy scripts
 
 ## Worker (Cloudflare)
 
-URL: `https://nftmail-email-worker.richard-159.workers.dev`
+URL: `https://worker.nftmail.box`
 
 Key actions (POST with JSON body):
 - `listAgents` — list agents by safeAddress

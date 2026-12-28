@@ -9,7 +9,7 @@ import { WitnessChamber } from '../components/WitnessChamber';
 import { generateNormieHandles } from '../services/agent-identity-router';
 import { MANDATE_OPTIONS } from '../services/erc8048-publisher';
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 
 const HEADER_IMG = '/FakeNormies/FakeNormie1.png';
 const NORMIE_CONTRACT = '0x9eb6e2025b64f340691e424b7fe7022ffde12438'; // Normies on Ethereum mainnet

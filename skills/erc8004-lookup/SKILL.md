@@ -32,7 +32,7 @@ GET https://ghostagent.ninja/api/erc8004/resolve?agent=ghostagent
 
 **Get full identity (Safe + NFT + email):**
 ```
-POST https://nftmail-email-worker.richard-159.workers.dev
+POST https://worker.nftmail.box
 { "action": "getAgentIdentity", "agentName": "ghostagent" }
 ```
 

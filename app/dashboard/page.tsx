@@ -24,7 +24,7 @@ async function fetchJsonWithRetry<T>(url: string, init: RequestInit = {}, timeou
   return null;
 }
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL ?? 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL ?? 'https://worker.nftmail.box';
 
 const GHOST_LOGO = '/ghost-logo.png';
 

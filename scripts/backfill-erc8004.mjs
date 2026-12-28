@@ -6,7 +6,7 @@
  *   node --env-file=.env.local scripts/backfill-erc8004.mjs --agents super-normie,rare-normie
  */
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || process.env.NFTMAIL_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || process.env.NFTMAIL_WORKER_URL || 'https://worker.nftmail.box';
 // Router middleware checks X-Worker-Secret against env.WORKER_SECRET (the short 28-char secret)
 const WORKER_SECRET = process.env.WORKER_SECRET || '';
 const IDENTITY_REGISTRY = '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432';

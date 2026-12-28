@@ -35,7 +35,7 @@ export const ATTESTATION_VERSION = 'v1-2026-11-30';
 
 const WORKER_URL =
   process.env.NFTMAIL_WORKER_URL ||
-  'https://nftmail-email-worker.richard-159.workers.dev';
+  'https://worker.nftmail.box';
 
 const CHAINS: Record<number, { chain: Chain; rpcEnv: string; rpc: string }> = {
   100:  { chain: gnosis,  rpcEnv: 'GNOSIS_RPC_URL', rpc: 'https://rpc.gnosischain.com' },

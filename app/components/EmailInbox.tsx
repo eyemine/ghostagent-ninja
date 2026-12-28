@@ -17,7 +17,7 @@ interface EmailInboxProps {
   agentEmail: string;
 }
 
-const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://nftmail-email-worker.richard-159.workers.dev';
+const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || 'https://worker.nftmail.box';
 
 export default function EmailInbox({ agentName, agentEmail }: EmailInboxProps) {
   const [emails, setEmails] = useState<InboxEmail[]>([]);
