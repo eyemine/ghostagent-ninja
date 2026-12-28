@@ -91,7 +91,7 @@ def reconcile_mints():
                     "ipfsCid": None,
                     "arweaveUri": None,
                     "minterLocal": str(attrs.get("Minting Token ID", "")).lower() or None,
-                    "hops": max(0, int(attrs.get("Chain Depth", 1)) - 1),
+                    "hops": max(0, doc["chainDepth"] - 1) if "chainDepth" in doc else int(attrs.get("Chain Depth", 0)),
                     "communitiesBridged": len(collections) or 1,
                     "collections": collections,
                     "participants": len(doc.get("chainParticipants") or []),

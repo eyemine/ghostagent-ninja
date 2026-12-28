@@ -65,7 +65,10 @@ export class SqliteKVNamespaceShim {
     const str = typeof value === 'string'
       ? value
       : Buffer.from(value as ArrayBuffer).toString('utf8');
-    this.upsertStmt.run(this.k(key), str, this.expiresFrom(options));
+    // Fax documents, inbox/sent entries and forward links never expire: minted
+    // collectibles and line-jam revival both depend on them.
+    const keep = /^tray:[0-9a-f]{12}$|^tray-(in|out|fwd):/.test(key);
+    this.upsertStmt.run(this.k(key), str, keep ? null : this.expiresFrom(options));
   }
 
   async putJson(key: string, value: unknown, options?: PutOptions): Promise<void> {
